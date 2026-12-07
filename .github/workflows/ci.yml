@@ -1,0 +1,37 @@
+
+
+name: Continuous Integration
+
+on:
+  pull_request:
+    # CI runs when a Pull Request is created(opened), new commits are pushed to the PR(sync), or a previously closed PR is opened again(reopened)
+    types: [opened, synchronize, reopened]
+
+permissions:
+  # This deliberately not giving the workflow permission to modify your repository.
+  contents: read
+  actions: read
+
+concurrency:
+  # This prevents unnecessary CI runs, which cancels the older CI run and run the latest one.
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    # creates a temporary Ubuntu machine and runs the linting process there.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        # This downloads the repository so the CI can work with your code.
+        uses: actions/checkout@v4
+        with:
+          # Get the full Git history, rather than only the latest commit because its comparing the changes against main.
+          fetch-depth: 0
+
+      # Install Python
+      - name: Install python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
