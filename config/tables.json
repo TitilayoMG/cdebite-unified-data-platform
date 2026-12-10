@@ -128,6 +128,57 @@
                     }
                 }
             }
+        },
+        "google_api": {
+            "tables": {
+                "marketing_campaigns_promos": {
+                    "columns": {
+                        "campaign_promo_id": "str",
+                        "campaign_name": "str",
+                        "promo_code": "str",
+                        "discount_type": "str",
+                        "discount_value": "float64",
+                        "min_order_subtotal": "float64",
+                        "start_date": "datetime64[us, UTC]",
+                        "end_date": "datetime64[us, UTC]",
+                        "target_city": "str"
+                    }
+                },
+                "support_refunds_disputes": {
+                    "columns": {
+                        "ticket_id": "str",
+                        "order_id": "str",
+                        "reason": "str",
+                        "refund_amount": "float64",
+                        "status": "str",
+                        "created_at": "datetime64[us, UTC]"
+                    }
+                },
+                "courier_shifts_incentives": {
+                    "columns": {
+                        "shift_id": "str",
+                        "courier_id": "str",
+                        "city": "str",
+                        "vehicle_type": "str",
+                        "shift_start_ts": "datetime64[us, UTC]",
+                        "shift_end_ts": "datetime64[us, UTC]",
+                        "base_hourly_rate": "float64",
+                        "peak_bonus_per_order": "float64"
+                    }
+                },
+                    "restuarant_commission_contracts": {
+                        "columns": {
+                            "contract_id": "str",
+                            "restaurant_id": "str",
+                            "restaurant_name": "str",
+                            "commission_pct": "float64",
+                            "onboarding_fee": "float64",
+                            "effective_from": "datetime64[us, UTC]",
+                            "effective_to": "datetime64[us, UTC]"
+                        }
+                    }
+                
+            }
         }
     }
 }

@@ -89,7 +89,7 @@ def get_postgres_connection(credentials):
 
 import io
 
-def upload_to_s3(df, table, bucket):
+def upload_to_s3(df, source, table, bucket):
 
     s3_client = boto3.client("s3")
 
@@ -98,7 +98,7 @@ def upload_to_s3(df, table, bucket):
     df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
     file_size = parquet_buffer.getbuffer().nbytes
 
-    s3_key = f"raw/postgres/{table}/{table}.parquet"
+    s3_key = f"raw/{source}/{table}/{table}.parquet"
 
     s3_client.put_object(
         Bucket=bucket,

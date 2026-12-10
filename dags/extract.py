@@ -9,6 +9,8 @@ import pandas as pd
 import os
 import io
 
+import gspread
+
 
 
 from services.s3_connector import (
@@ -73,11 +75,12 @@ def postgres_extraction():
                 # Extract records using configured columns
                 rows = extract_table(connection, table, schema, columns)
                 df = pd.DataFrame(rows, columns=columns)
+                source= "postgres"
 
                 # Add metadata columns
                 df["load_time"] = datetime.now(timezone.utc).isoformat()
                 # df["file_name"] = table
-                df["source"] = "postgres"
+                df["source"] = source
 
                 logger.info("Table: %s | Column count: %s", table, len(df.columns))
                 row_count = len(df)
@@ -90,7 +93,7 @@ def postgres_extraction():
 
                 duration = time.perf_counter() - table_start
 
-                s3_key, file_size = upload_to_s3(df, table, "cdebite-unified-bucket")
+                s3_key, file_size = upload_to_s3(df, source, table, "cdebite-unified-bucket")
                 logger.info("Uploaded %s rows to S3: %s", row_count, s3_key)
 
                 # Collect metrics
@@ -103,22 +106,6 @@ def postgres_extraction():
                     file_size=file_size
                 )
                 metrics.append(table_metrics)
-
-                logger.info(
-                    "SUCCESS | Table: %s | Rows: %s | Columns: %s",
-                    table,
-                    row_count,
-                    len(df.columns)
-                )
-
-                logger.info(
-                    "Duration: %.3fs | Throughput: %.2f rows/sec",
-                    duration,
-                    table_metrics["rows_per_second"]
-                )
-
-                logger.info("Null counts: %s", null_counts)
-
                 with connection.cursor() as cursor:
                     cursor.execute("RELEASE SAVEPOINT table_extract")
 
@@ -249,6 +236,77 @@ def events_extraction():
 
 
 
+
+
+
+
+
+
+# 1. Configuration
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+SERVICE_ACCOUNT_FILE = (PROJECT_ROOT / "credentials" / "google-service-account.json")
+OUTPUT_DIR = PROJECT_ROOT / "data" / "extracted"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+def spreadsheets_extract():
+    client = gspread.service_account(filename=str(SERVICE_ACCOUNT_FILE))
+    files = client.list_spreadsheet_files()
+    source = "google_api"
+    tables = config["sources"]["google_api"]["tables"]
+    for table_name in tables:
+        spreadsheet = next((file for file in files if file["name"] == table_name), None)
+
+        if not spreadsheet:
+            logger.warning("Spreadsheet not found: %s", table_name)
+            continue
+
+        logger.info("=" * 70)
+        logger.info("SPREADSHEET: %s", table_name)
+        logger.info("SPREADSHEET ID: %s", spreadsheet["id"])
+
+        spreadsheet_data = client.open_by_key(spreadsheet["id"])
+        for worksheet in spreadsheet_data.worksheets():
+
+            logger.info("-" * 70)
+            logger.info("WORKSHEET: %s", worksheet.title)
+
+            records = worksheet.get_all_values()
+            if not records:
+                logger.warning("Worksheet is empty: %s", worksheet.title)
+                continue
+
+            df = pd.DataFrame(records[1:], columns=records[0])
+            df["load_time"] = datetime.now(timezone.utc).isoformat()
+            df["source"] = "google_api"
+
+            logger.info("Total rows: %s", len(df))
+            logger.info("Total columns: %s", len(df.columns))
+            logger.info("Column names: %s", df.columns.tolist())
+
+            s3_key, _ = upload_to_s3(df, source, table_name, "cdebite-unified-bucket")
+            logger.info("Uploaded %s rows to S3: %s", len(records), s3_key)
+            
+            logger.info("Successfully inspected: %s", table_name)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 if __name__ == "__main__":
     # postgres_extraction()
-    events_extraction()
+    # events_extraction()
+    spreadsheets_extract()
