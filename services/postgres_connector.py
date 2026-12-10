@@ -137,100 +137,7 @@ def upload_to_s3(df, table, bucket):
 #     ]
 
 
-def get_table_metadata(connection, table_name):
 
-    query = """
-        SELECT
-            table_schema,
-            table_name,
-            column_name,
-            data_type,
-            ordinal_position
-        FROM information_schema.columns
-        WHERE LOWER(table_name) = ANY(%s)
-        AND table_schema NOT IN (
-            'information_schema',
-            'pg_catalog'
-        )
-        ORDER BY
-            table_schema,
-            table_name,
-            ordinal_position;
-    """
-
-    with connection.cursor() as cursor:
-        # cursor.execute(
-        #     query,
-        #     table_name,)
-        cursor.execute(query, ([table_name.lower()],))
-        
-        results = cursor.fetchall()
-
-    metadata = {}
-
-    for schema, table, column, data_type, position in results:
-
-        metadata.setdefault(schema, {})
-        metadata[schema].setdefault(table, [])
-
-        metadata[schema][table].append({
-            "column_name": column,
-            "data_type": data_type,
-            "position": position
-        })
-
-    logger.info("DATABASE TABLE METADATA")
-
-    for schema, tables in metadata.items():
-
-        logger.info("SCHEMA: %s", schema)
-
-        for table, columns in tables.items():
-
-            logger.info(
-                "TABLE: %s | COLUMN COUNT: %s",
-                table,
-                len(columns)
-            )
-
-            for column in columns:
-                logger.info(
-                    "  %s | %s",
-                    column["column_name"],
-                    column["data_type"]
-                )
-
-    return metadata
-
-
-
-
-
-
-
-
-
-
-
-
-def extract_table_sec(connection, table_name, schema="public"):
-
-    logger.info("Starting extraction: %s", table_name)
-
-    query = sql.SQL("SELECT * FROM {}.{}").format(
-        sql.Identifier(schema),
-        sql.Identifier(table_name)
-    )
-    with connection.cursor() as cursor:
-        cursor.execute(query)
-        columns = [description[0] for description in cursor.description]
-        rows = cursor.fetchall()
-    logger.info(
-        "Extracted %s rows from %s",
-        len(rows),
-        table_name
-    )
-    return columns, rows
 
 def extract_table(connection, table, schema, columns):
 
@@ -251,11 +158,7 @@ def extract_table(connection, table, schema, columns):
 
 
 
-
-
-
 from datetime import datetime, timezone
-
 
 def create_table_metrics(
     table_name,

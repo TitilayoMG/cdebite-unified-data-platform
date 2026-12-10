@@ -90,6 +90,44 @@
                     }
                 }
             }
+        },
+        "s3": {
+            "prefix": "cdebite/",
+            "tables": {
+                "app_events": {
+                    "columns": {
+                        "event_id": "str",
+                        "session_id": "str",
+                        "user_id": "str",
+                        "order_id": "str",
+                        "restaurant_id": "str",
+                        "event_name": "str",
+                        "event_timestamp": "datetime64[us, UTC]",
+                        "ingested_at": "datetime64[us, UTC]",
+                        "promo_code": "str",
+                        "device_platform": "str",
+                        "app_version": "str",
+                        "city": "str",
+                        "event_properties": "str"
+                    }
+                },
+                "driver_gps_pings": {
+                    "columns": {
+                        "ping_id": "str",
+                        "courier_id": "str",
+                        "order_id": "str",
+                        "ping_timestamp": "datetime64[us, UTC]",
+                        "received_at": "datetime64[us, UTC]",
+                        "latitude": "float64",
+                        "longitude": "float64",
+                        "speed_kmh": "float64",
+                        "heading_deg": "float64",
+                        "accuracy_m": "float64",
+                        "courier_status": "str",
+                        "battery_pct": "int64"
+                    }
+                }
+            }
         }
     }
 }
