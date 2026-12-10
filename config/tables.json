@@ -1,0 +1,184 @@
+
+{
+    "sources": {
+        "postgres": {
+            "schema": "cde_capstone_project",
+            "tables": {
+                "users": {
+                    "columns": {
+                        "user_id": "uuid",
+                        "full_name": "character varying",
+                        "email": "character varying",
+                        "phone_number": "character varying",
+                        "city": "character varying",
+                        "signup_at": "timestamp with time zone",
+                        "account_status": "character varying",
+                        "updated_at": "timestamp with time zone"
+                    }
+                },
+                "restaurants": {
+                    "columns": {
+                        "restaurant_id": "uuid",
+                        "restaurant_name": "character varying",
+                        "cuisine_type": "character varying",
+                        "city": "character varying",
+                        "street_address": "text",
+                        "latitude": "numeric",
+                        "longitude": "numeric",
+                        "avg_prep_time_mins": "integer",
+                        "is_active": "boolean",
+                        "created_at": "timestamp with time zone",
+                        "updated_at": "timestamp with time zone"
+                    }
+                },
+                "orders": {
+                    "columns": {
+                        "order_id": "uuid",
+                        "user_id": "uuid",
+                        "restaurant_id": "uuid",
+                        "delivery_latitude": "numeric",
+                        "delivery_longitude": "numeric",
+                        "courier_id": "uuid",
+                        "promo_code": "character varying",
+                        "order_status": "character varying",
+                        "subtotal_amount": "numeric",
+                        "delivery_fee": "numeric",
+                        "discount_amount": "numeric",
+                        "total_amount": "numeric",
+                        "placed_at": "timestamp with time zone",
+                        "preparing_at": "timestamp with time zone",
+                        "picked_up_at": "timestamp with time zone",
+                        "delivered_at": "timestamp with time zone",
+                        "cancelled_at": "timestamp with time zone",
+                        "updated_at": "timestamp with time zone"
+                    }
+                },
+                "order_items": {
+                    "columns": {
+                        "order_item_id": "uuid",
+                        "order_id": "uuid",
+                        "item_name": "character varying",
+                        "item_category": "character varying",
+                        "quantity": "integer",
+                        "unit_price": "numeric",
+                        "line_total": "numeric",
+                        "created_at": "timestamp with time zone"
+                    }
+                },
+                "payments": {
+                    "columns": {
+                        "payment_id": "uuid",
+                        "order_id": "uuid",
+                        "payment_method": "character varying",
+                        "payment_status": "character varying",
+                        "amount": "numeric",
+                        "currency": "character",
+                        "provider_txn_ref": "character varying",
+                        "attempt_number": "integer",
+                        "created_at": "timestamp with time zone",
+                        "updated_at": "timestamp with time zone"
+                    }
+                },
+                "couriers": {
+                    "columns": {
+                        "courier_id": "uuid",
+                        "full_name": "character varying",
+                        "phone_number": "character varying",
+                        "city": "character varying",
+                        "vehicle_type": "character varying",
+                        "created_at": "timestamp with time zone"
+                    }
+                }
+            }
+        },
+        "s3": {
+            "prefix": "cdebite/",
+            "tables": {
+                "app_events": {
+                    "columns": {
+                        "event_id": "str",
+                        "session_id": "str",
+                        "user_id": "str",
+                        "order_id": "str",
+                        "restaurant_id": "str",
+                        "event_name": "str",
+                        "event_timestamp": "datetime64[us, UTC]",
+                        "ingested_at": "datetime64[us, UTC]",
+                        "promo_code": "str",
+                        "device_platform": "str",
+                        "app_version": "str",
+                        "city": "str",
+                        "event_properties": "str"
+                    }
+                },
+                "driver_gps_pings": {
+                    "columns": {
+                        "ping_id": "str",
+                        "courier_id": "str",
+                        "order_id": "str",
+                        "ping_timestamp": "datetime64[us, UTC]",
+                        "received_at": "datetime64[us, UTC]",
+                        "latitude": "float64",
+                        "longitude": "float64",
+                        "speed_kmh": "float64",
+                        "heading_deg": "float64",
+                        "accuracy_m": "float64",
+                        "courier_status": "str",
+                        "battery_pct": "int64"
+                    }
+                }
+            }
+        },
+        "google_api": {
+            "tables": {
+                "marketing_campaigns_promos": {
+                    "columns": {
+                        "campaign_promo_id": "str",
+                        "campaign_name": "str",
+                        "promo_code": "str",
+                        "discount_type": "str",
+                        "discount_value": "float64",
+                        "min_order_subtotal": "float64",
+                        "start_date": "datetime64[us, UTC]",
+                        "end_date": "datetime64[us, UTC]",
+                        "target_city": "str"
+                    }
+                },
+                "support_refunds_disputes": {
+                    "columns": {
+                        "ticket_id": "str",
+                        "order_id": "str",
+                        "reason": "str",
+                        "refund_amount": "float64",
+                        "status": "str",
+                        "created_at": "datetime64[us, UTC]"
+                    }
+                },
+                "courier_shifts_incentives": {
+                    "columns": {
+                        "shift_id": "str",
+                        "courier_id": "str",
+                        "city": "str",
+                        "vehicle_type": "str",
+                        "shift_start_ts": "datetime64[us, UTC]",
+                        "shift_end_ts": "datetime64[us, UTC]",
+                        "base_hourly_rate": "float64",
+                        "peak_bonus_per_order": "float64"
+                    }
+                },
+                    "restuarant_commission_contracts": {
+                        "columns": {
+                            "contract_id": "str",
+                            "restaurant_id": "str",
+                            "restaurant_name": "str",
+                            "commission_pct": "float64",
+                            "onboarding_fee": "float64",
+                            "effective_from": "datetime64[us, UTC]",
+                            "effective_to": "datetime64[us, UTC]"
+                        }
+                    }
+                
+            }
+        }
+    }
+}

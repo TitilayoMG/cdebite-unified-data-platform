@@ -1,0 +1,12 @@
+
+{
+    "schema": "cde_capstone_project",
+    "tables": [
+        "Users",
+        "Restaurants",
+        "Orders",
+        "Order_Items",
+        "Payments",
+        "Couriers"
+    ]
+}

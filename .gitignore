@@ -1,1 +1,10 @@
+
 .env
+*.pem
+*__pycache__*
+*.pyc
+.venv/
+data/
+logs/
+
+credentials/
