@@ -40,22 +40,15 @@ logger = get_logger(__name__)
 def get_ssm_credentials():
     region = os.getenv("REGION")
     parameter_name = os.getenv("DB_SSM_PARAMETER")
-
-    logger.info("Connecting to AWS SSM Parameter Store")
-
     session = boto3.Session(
         profile_name=os.getenv("AWS_PROFILE"),
         region_name=region
     )
-
     ssm = session.client("ssm")
-    logger.info("Retrieving PostgreSQL credentials from SSM")
-
     response = ssm.get_parameter(
         Name=parameter_name,
         WithDecryption=True
     )
-
     credentials = json.loads(
         response["Parameter"]["Value"]
     )
@@ -138,22 +131,32 @@ def upload_to_s3(df, source, table, bucket):
 
 
 
+def extract_table(connection, table, schema, columns, batch_size=5000):
+    column_names = ", ".join(f'"{column}"' for column in columns)
+    query = f'SELECT {column_names} FROM "{schema}"."{table}"'
 
-def extract_table(connection, table, schema, columns):
+    rows = []
 
+    with connection.cursor(name=f"{table}_cursor") as cursor:
+        cursor.itersize = batch_size
+        cursor.execute(query)
+
+        while batch := cursor.fetchmany(batch_size):
+            rows.extend(batch)
+
+    return rows
+
+def extract_table_2(connection, table, schema, columns):
     column_names = ", ".join(
         f'"{column}"' for column in columns
     )
-
     query = f'''
         SELECT {column_names}
         FROM "{schema}"."{table}"
     '''
-
     with connection.cursor() as cursor:
         cursor.execute(query)
         rows = cursor.fetchall()
-
     return rows
 
 

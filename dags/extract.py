@@ -33,16 +33,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 with open(PROJECT_ROOT / "config" / "tables.json") as file:
     config = json.load(file)
 
-logger = get_logger("postgres_extraction")
 
 def postgres_extraction():
-
+    logger = get_logger("postgres_extraction")
     start_time = time.perf_counter()
     ingestion_timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     logger.info("=" * 60)
     logger.info("STARTING POSTGRESQL EXTRACTION")
-    logger.info("Ingestion ID: %s", ingestion_timestamp)
 
     connection = None
     metrics = []
@@ -110,12 +108,10 @@ def postgres_extraction():
                     cursor.execute("RELEASE SAVEPOINT table_extract")
 
             except Exception:
-                with connection.cursor() as cursor:
-                    cursor.execute("ROLLBACK TO SAVEPOINT table_extract")
-                    cursor.execute("RELEASE SAVEPOINT table_extract")
-
-                logger.exception("FAILED to extract table: %s", table)
-
+                logger.exception(f"FAILED to extract table: {table}")
+                if not connection.closed:
+                    connection.rollback()
+                
                 metrics.append({
                     "table": table,
                     "status": "failed",
@@ -193,8 +189,8 @@ APP_EVENTS_PREFIX = os.getenv("APP_EVENTS_PREFIX")
 DRIVER_GPS_PINGS_PREFIX = os.getenv("DRIVER_GPS_PINGS_PREFIX")
 DESTINATION_PREFIX = os.getenv("DESTINATION_PREFIX")
 
-logger = get_logger("s3_extraction")
 def events_extraction():
+    logger = get_logger("s3_extraction")
     s3_client = get_s3_client()
 
     source = config["sources"]["s3"]
@@ -251,8 +247,11 @@ OUTPUT_DIR = PROJECT_ROOT / "data" / "extracted"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 def spreadsheets_extract():
+    logger = get_logger("spreadsheets_extraction")
+
     client = gspread.service_account(filename=str(SERVICE_ACCOUNT_FILE))
     files = client.list_spreadsheet_files()
+    logger.info(f"Found {len(files)} spreadsheet")
     source = "google_api"
     tables = config["sources"]["google_api"]["tables"]
     for table_name in tables:
@@ -306,7 +305,7 @@ def spreadsheets_extract():
 
 
 
-if __name__ == "__main__":
-    # postgres_extraction()
-    # events_extraction()
-    spreadsheets_extract()
+# if __name__ == "__main__":
+#     postgres_extraction()
+#     events_extraction()
+#     spreadsheets_extract()
