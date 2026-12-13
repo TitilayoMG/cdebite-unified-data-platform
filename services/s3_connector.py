@@ -1,22 +1,23 @@
 
-
-
-
-
+# -------------------------
+# Imports: Standard Library
+# -------------------------
 import boto3
 import io
 import os
 from dotenv import load_dotenv
+from collections import defaultdict
+from pathlib import PurePosixPath
+import re  
+from services.postgres_connector import get_logger
 
-
-
+logger = get_logger("postgres_extraction")
 load_dotenv()
 
-def get_s3_client_2():
-    session = boto3.Session(profile_name="cdebite-platform")
-    return session.client("s3", region_name="eu-central-1")
 
-
+# ------------------------------------------------------------------
+#Postgres Extract Function: Logger
+# ------------------------------------------------------------------
 def get_s3_client():
     region = os.getenv("REGION")
     profile_name=os.getenv("AWS_PROFILE")
@@ -24,18 +25,6 @@ def get_s3_client():
         profile_name=profile_name
         )
     return session.client('s3', region_name=region)
-
-# def list_parquet_files(s3_client, bucket, prefix):
-#     response = s3_client.list_objects_v2(
-#         Bucket=bucket,
-#         Prefix=prefix
-#     )
-
-#     return [
-#         obj["Key"]
-#         for obj in response.get("Contents", [])
-#         if obj["Key"].endswith(".parquet")
-#     ]
 
 
 def list_parquet_files(s3_client, bucket, prefix):
@@ -68,3 +57,44 @@ def copy_s3_file(s3_client, source_bucket, source_key,
         Bucket=destination_bucket,
         Key=destination_key
     )
+
+
+def extract_partition_metadata(source_key):
+    path = PurePosixPath(source_key)
+    match = re.search(
+        r"year=(\d{4})/month=(\d{1,2})/day=(\d{1,2})/([^/]+\.parquet)$",
+        source_key
+    )
+
+    if not match:
+        raise ValueError(
+            f"Invalid source partition path: {source_key}"
+        )
+
+    return {
+        "year": int(match.group(1)),
+        "month": int(match.group(2)),
+        "day": int(match.group(3)),
+        "filename": path.name
+    }
+
+def group_files_by_month(files):
+    monthly_files = defaultdict(list)
+    for source_key in files:
+
+        try:
+            metadata = extract_partition_metadata(source_key)
+            year = metadata["year"]
+            month = metadata["month"]
+
+            monthly_files[(year, month)].append({
+                "source_key": source_key,
+                "metadata": metadata
+            })
+
+        except Exception:
+            logger.exception(
+                "Failed to extract partition metadata: %s",
+                source_key
+            )
+    return monthly_files

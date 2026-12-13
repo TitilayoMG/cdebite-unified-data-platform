@@ -1,7 +1,7 @@
 
 
 resource "aws_s3_bucket" "data_lake" {
-  bucket = "cdebite-unified-bucket"
+  bucket = "cdebite-unified-lake"
 
   tags = {
     Team        = "Data Engineering"

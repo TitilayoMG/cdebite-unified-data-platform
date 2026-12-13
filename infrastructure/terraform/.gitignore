@@ -3,3 +3,5 @@
 *.tfstate
 *.tfstate.*
 .terraform/
+iampolicy.json
+databricks3readaccesspolicy.json

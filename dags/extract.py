@@ -1,24 +1,26 @@
 
-
+# -------------------------
+# Imports: Standard Library
+# -------------------------
 import json
 import time
-
 from pathlib import Path
 from datetime import datetime, timezone
 import pandas as pd
 import os
 import io
-
 import gspread
 
 
-
+# -------------------------
+# Custom imports
+# -------------------------
 from services.s3_connector import (
     get_s3_client,
     list_parquet_files,
     read_parquet_file,
+    group_files_by_month,
 )
-
 
 from services.postgres_connector import (
     get_logger, 
@@ -26,25 +28,35 @@ from services.postgres_connector import (
     get_postgres_connection, 
     extract_table, 
     create_table_metrics, 
-    upload_to_s3
+    upload_to_s3,
 )
 
+# -------------------------
+# Path
+# -------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 with open(PROJECT_ROOT / "config" / "tables.json") as file:
     config = json.load(file)
 
-logger = get_logger("postgres_extraction")
+# -------------------------
+# VARIABLES
+# -------------------------
+DESTINATION_BUCKET = os.getenv("DESTINATION_BUCKET")
+DESTINATION_PREFIX = os.getenv("DESTINATION_PREFIX")
+SOURCE_BUCKET = os.getenv("SOURCE_BUCKET")
 
+# ------------------------------------------------------------------
+# DATA SOURCE:  Postgres Extract
+# ------------------------------------------------------------------
 def postgres_extraction():
-
+    logger = get_logger("postgres_extraction")
     start_time = time.perf_counter()
-    ingestion_timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     logger.info("=" * 60)
     logger.info("STARTING POSTGRESQL EXTRACTION")
-    logger.info("Ingestion ID: %s", ingestion_timestamp)
 
     connection = None
+    table = "unknown"
     metrics = []
 
     try:
@@ -66,7 +78,6 @@ def postgres_extraction():
                 cursor.execute("SAVEPOINT table_extract")
 
             try:
-                logger.info("-" * 50)
                 logger.info("Processing table: %s", table)
 
                 # Get column names from config
@@ -85,15 +96,12 @@ def postgres_extraction():
                 logger.info("Table: %s | Column count: %s", table, len(df.columns))
                 row_count = len(df)
 
-                null_counts = {
-                    column: int(count)
-                    for column, count in
-                    df.isna().sum().items()
-                }
+                load_datetime = datetime.now(timezone.utc)
+                load_timestamp = load_datetime.strftime("%Y%m%dT%H%M%S%fZ")
 
                 duration = time.perf_counter() - table_start
 
-                s3_key, file_size = upload_to_s3(df, source, table, "cdebite-unified-bucket")
+                s3_key, file_size = upload_to_s3(df, source, table, DESTINATION_BUCKET, load_timestamp)
                 logger.info("Uploaded %s rows to S3: %s", row_count, s3_key)
 
                 # Collect metrics
@@ -101,7 +109,6 @@ def postgres_extraction():
                     table_name=table,
                     row_count=row_count,
                     columns=columns,
-                    null_counts=null_counts,
                     duration=duration,
                     file_size=file_size
                 )
@@ -110,12 +117,10 @@ def postgres_extraction():
                     cursor.execute("RELEASE SAVEPOINT table_extract")
 
             except Exception:
-                with connection.cursor() as cursor:
-                    cursor.execute("ROLLBACK TO SAVEPOINT table_extract")
-                    cursor.execute("RELEASE SAVEPOINT table_extract")
-
-                logger.exception("FAILED to extract table: %s", table)
-
+                logger.exception(f"FAILED to extract table: {table}")
+                if not connection.closed:
+                    connection.rollback()
+                
                 metrics.append({
                     "table": table,
                     "status": "failed",
@@ -124,22 +129,14 @@ def postgres_extraction():
 
         total_duration = time.perf_counter() - start_time
 
-        successful = [
-            metric for metric in metrics
-            if metric["status"] == "success"
-        ]
-        failed = [
-            metric for metric in metrics
-            if metric["status"] == "failed"
-        ]
-        total_rows = sum(
-            metric["row_count"]
+        successful = [metric for metric in metrics if metric["status"] == "success"]
+        failed = [metric for metric in metrics if metric["status"] == "failed"]
+        total_rows = sum(metric["row_count"]
             for metric in successful
         )
 
         logger.info("=" * 60)
         logger.info("EXTRACTION SUMMARY")
-        logger.info("=" * 60)
 
         for metric in metrics:
             logger.info(
@@ -157,9 +154,7 @@ def postgres_extraction():
         logger.info("Extraction completed")
 
         if failed:
-            raise RuntimeError(
-                f"{len(failed)} table(s) failed extraction"
-            )
+            raise RuntimeError(f"{len(failed)} table(s) failed extraction")
 
     except Exception:
         logger.exception("FAILED to extract table: %s", table)
@@ -181,58 +176,81 @@ def postgres_extraction():
 
 
 
-
-
-
-
-# S3 configuration
-SOURCE_BUCKET = os.getenv("SOURCE_BUCKET")
-DESTINATION_BUCKET = os.getenv("DESTINATION_BUCKET")
-
-APP_EVENTS_PREFIX = os.getenv("APP_EVENTS_PREFIX")
-DRIVER_GPS_PINGS_PREFIX = os.getenv("DRIVER_GPS_PINGS_PREFIX")
-DESTINATION_PREFIX = os.getenv("DESTINATION_PREFIX")
-
-logger = get_logger("s3_extraction")
+# ------------------------------------------------------------------
+# DATA SOURCE:  s3 Extract
+# ------------------------------------------------------------------
 def events_extraction():
-    s3_client = get_s3_client()
+    logger = get_logger("s3_extraction")
+    source_s3_client = get_s3_client()
 
     source = config["sources"]["s3"]
     entities = source["tables"]
     prefix = source["prefix"]
 
-    successful_files, failed_files = 0, 0
+    successful_files = 0
+    failed_files = 0
+    total_files = 0
 
     for entity in entities:
         logger.info("Extracting entity: %s", entity)
         source_prefix = f"{prefix}{entity}/"
 
-        files = list_parquet_files(s3_client, SOURCE_BUCKET, source_prefix)
+        files = list_parquet_files(source_s3_client, SOURCE_BUCKET, source_prefix)
+        total_files += len(files)
+
         logger.info("Found %s Parquet files for %s", len(files), entity)
+        monthly_files = group_files_by_month(files)
 
-        for source_key in files:
+        for (year, month), month_files in sorted(monthly_files.items()):
+            month_start = time.perf_counter()
+            logger.info(
+                "Processing %s | Year: %s | Month: %s | Files: %s",
+                entity, year, month, len(month_files)
+            )
 
-            try:
-                parquet_buffer = read_parquet_file(s3_client, SOURCE_BUCKET, source_key)
-                df = pd.read_parquet(parquet_buffer, engine="pyarrow")
-        
-                df["load_time"] = datetime.now(timezone.utc).isoformat()
-                df["source"] = "s3"
-        
-                parquet_buffer = io.BytesIO()
-                df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
-                parquet_buffer.seek(0)
-        
-                destination_key = f"{DESTINATION_PREFIX}{source_key.removeprefix(prefix)}"
-                s3_client.upload_fileobj(parquet_buffer, DESTINATION_BUCKET, destination_key)
-                # logger.info("Successfully copied %s to %s", source_key, destination_key)
+            for file_number, file_info in enumerate(month_files, start=1):
+                source_key = file_info["source_key"]
 
-                successful_files += 1
-            except Exception:
-                failed_files += 1
-                logger.exception("Failed to copy %s", source_key)
+                load_datetime = datetime.now(timezone.utc)
+                # load_timestamp = load_datetime.strftime("%Y%m%dT%H%M%S%fZ")[:-4] + "Z"
+                load_timestamp = (
+                    f"{load_datetime.strftime('%Y%m%dT%H%M%S%fZ')}"
+                    f"_file_{file_number:02d}"
+                )
+                try:
+                    parquet_buffer = read_parquet_file(source_s3_client, SOURCE_BUCKET,source_key)
+                    df = pd.read_parquet(parquet_buffer, engine="pyarrow")
 
-        logger.info("S3 EXTRACTION SUMMARY | Total: %s | Successful: %s | Failed: %s", len(files), successful_files, failed_files)
+                    df["load_time"] = datetime.now(timezone.utc).isoformat()
+                    df["source"] = "s3"
+
+                    destination_key, file_size = upload_to_s3(df, "events_streams", entity, DESTINATION_BUCKET, load_timestamp)
+                    successful_files += 1
+
+                    # logger.info(
+                    #     "Uploaded %s | Size: %s bytes",
+                    #     destination_key,
+                    #     file_size
+                    # )
+
+                except Exception:
+                    failed_files += 1
+                    logger.exception("Failed to process %s", source_key)
+
+            logger.info(
+                "Completed %s | Year: %s | Month: %s | Duration: %.2f seconds",
+                entity,
+                year,
+                month,
+                time.perf_counter() - month_start
+            )
+
+    logger.info(
+        "S3 EXTRACTION SUMMARY | Total: %s | Successful: %s | Failed: %s",
+        total_files,
+        successful_files,
+        failed_files
+    )
 
 
 
@@ -242,17 +260,21 @@ def events_extraction():
 
 
 
-# 1. Configuration
 
+# ------------------------------------------------------------------
+# DATA SOURCE:  Spreadsheets Extract
+# ------------------------------------------------------------------
+
+# Spreadsheet Configuration
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
 SERVICE_ACCOUNT_FILE = (PROJECT_ROOT / "credentials" / "google-service-account.json")
-OUTPUT_DIR = PROJECT_ROOT / "data" / "extracted"
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 def spreadsheets_extract():
+    logger = get_logger("spreadsheets_extraction")
+
     client = gspread.service_account(filename=str(SERVICE_ACCOUNT_FILE))
     files = client.list_spreadsheet_files()
+    logger.info(f"Found {len(files)} spreadsheet")
     source = "google_api"
     tables = config["sources"]["google_api"]["tables"]
     for table_name in tables:
@@ -281,11 +303,14 @@ def spreadsheets_extract():
             df["load_time"] = datetime.now(timezone.utc).isoformat()
             df["source"] = "google_api"
 
+            load_datetime = datetime.now(timezone.utc)
+            load_timestamp = load_datetime.strftime("%Y%m%dT%H%M%S%fZ")
+           
             logger.info("Total rows: %s", len(df))
             logger.info("Total columns: %s", len(df.columns))
             logger.info("Column names: %s", df.columns.tolist())
 
-            s3_key, _ = upload_to_s3(df, source, table_name, "cdebite-unified-bucket")
+            s3_key, _ = upload_to_s3(df, source, table_name, DESTINATION_BUCKET, load_timestamp)
             logger.info("Uploaded %s rows to S3: %s", len(records), s3_key)
             
             logger.info("Successfully inspected: %s", table_name)
@@ -293,20 +318,7 @@ def spreadsheets_extract():
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-if __name__ == "__main__":
-    # postgres_extraction()
-    # events_extraction()
-    spreadsheets_extract()
+# if __name__ == "__main__":
+#     # postgres_extraction()
+#     # events_extraction()
+#     spreadsheets_extract()
