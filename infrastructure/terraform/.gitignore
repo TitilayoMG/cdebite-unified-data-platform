@@ -5,3 +5,5 @@
 .terraform/
 iampolicy.json
 databricks3readaccesspolicy.json
+databricksassumerole.json
+terraform.tfvars

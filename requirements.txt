@@ -6,5 +6,5 @@ psycopg2-binary==2.9.11
 python-dotenv==1.2.1
 gspread==6.2.1
 google-auth==2.63.4
-# dbt-databricks==1.13.1
+dbt-databricks==1.13.1
 # dbt-snowflake==1.12.6
