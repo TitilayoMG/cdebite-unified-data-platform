@@ -1,0 +1,31 @@
+
+
+version: 2
+
+sources:
+  - name: postgres
+    catalog: cdebite
+    schema: bronze
+    tables:
+      - name: customers
+      - name: users
+      - name: restaurants
+      - name: order_items
+      - name: payments
+      - name: orders
+
+  - name: events_streams
+    catalog: cdebite
+    schema: bronze
+    tables:
+      - name: app_events
+      - name: driver_gps_pings
+
+  - name: google_sheets
+    catalog: cdebite
+    schema: bronze
+    tables:
+      - name: marketing_campaigns_promos
+      - name: support_refunds_disputes
+      - name: courier_shifts_incentives
+      - name: restuarant_commission_contracts

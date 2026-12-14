@@ -1,0 +1,100 @@
+
+
+
+version: 2
+
+models:
+  - name: payments
+    description: >
+      Cleaned and standardized payment transaction records from PostgreSQL,
+      stored in the Silver layer.
+
+    columns:
+      - name: payment_id
+        description: Unique identifier for each payment attempt.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: Identifier of the associated order.
+        data_tests:
+          - not_null
+
+      - name: payment_method
+        description: Payment method used.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - bank_transfer
+                  - card
+                  - cash_on_delivery
+                  - wallet
+
+      - name: payment_status
+        description: Outcome or current status of the payment.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - succeeded
+                  - failed
+
+      - name: amount
+        description: Payment amount.
+        data_tests:
+          - not_null
+
+      - name: currency
+        description: Currency code for the payment.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - EUR
+
+      - name: provider_txn_ref
+        description: Payment provider transaction reference.
+        data_tests:
+          - not_null
+
+      - name: attempt_number
+        description: Sequential payment attempt number.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Timestamp when the payment attempt was created.
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        description: Timestamp when the payment record was last updated.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original source system.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - postgres
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "amount >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "attempt_number > 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "updated_at >= created_at"

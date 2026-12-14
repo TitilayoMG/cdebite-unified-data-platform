@@ -1,0 +1,81 @@
+
+
+
+version: 2
+
+models:
+  - name: order_items
+    description: >
+      Cleaned and standardized order item records from PostgreSQL,
+      stored in the Silver layer.
+
+    columns:
+      - name: order_item_id
+        description: Unique identifier for each order item.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: Identifier of the associated order.
+        data_tests:
+          - not_null
+
+      - name: item_name
+        description: Name of the ordered menu item.
+        data_tests:
+          - not_null
+
+      - name: item_category
+        description: Category of the menu item.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Main
+                  - Side
+                  - Drink
+                  - Dessert
+
+      - name: quantity
+        description: Number of units ordered.
+        data_tests:
+          - not_null
+
+      - name: unit_price
+        description: Price per unit.
+        data_tests:
+          - not_null
+
+      - name: line_total
+        description: Total price for the order item.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Timestamp when the order item was created.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original source system.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - postgres
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "unit_price >= 0 AND line_total >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "line_total = quantity * unit_price"
+
+      - dbt_utils.expression_is_true:
+              arguments:
+                expression: "quantity > 0"

@@ -1,0 +1,58 @@
+
+
+sources:
+  - name: postgres
+    catalog: cdebite
+    description: Data source from postgres
+    schema: bronze
+    config:
+      enabled: true
+      meta:
+        owner: "@madina"
+      freshness:
+        warn_after:
+          count: 2
+          period: day
+    
+    
+    tables:
+      - name: postgres_users
+        description: User data ingested from PostgreSQL.
+        config:
+          enabled: true
+          event_time: updated_at
+
+
+      - name: postgres_restaurants
+        description: Restaurant data ingested from PostgreSQL.
+        config:
+          enabled: true
+          event_time: updated_at
+
+
+      - name: postgres_orders
+        description: Order transaction data ingested from PostgreSQL.
+        config:
+          enabled: true
+          event_time: updated_at
+
+
+      - name: postgres_order_items
+        description: Order item data ingested from PostgreSQL.
+        config:
+          enabled: true
+          event_time: created_at
+
+
+      - name: postgres_couriers
+        description: Courier data ingested from PostgreSQL.
+        config:
+          enabled: true
+          event_time: created_at
+
+
+      - name: postgres_payments
+        description: Payment transaction data ingested from PostgreSQL.
+        config:
+          enabled: true
+          event_time: updated_at

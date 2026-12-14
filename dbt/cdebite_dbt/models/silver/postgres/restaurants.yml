@@ -1,0 +1,96 @@
+
+
+
+version: 2
+
+models:
+  - name: restaurants
+    description: >
+      Cleaned and standardized restaurant records from PostgreSQL,
+      stored in the Silver layer.
+
+    columns:
+      - name: restaurant_id
+        description: Unique identifier for each restaurant.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: restaurant_name
+        description: Name of the restaurant.
+        data_tests:
+          - not_null
+
+      - name: cuisine_type
+        description: Cuisine offered by the restaurant.
+        data_tests:
+          - not_null
+
+      - name: city
+        description: City where the restaurant operates.
+        data_tests:
+          - not_null
+          # - accepted_values:
+          #     arguments:
+          #       values:
+          #         - Lisbon
+          #         - Porto
+          #         - Braga
+          #         - Coimbra
+
+      - name: street_address
+        description: Physical street address of the restaurant.
+        data_tests:
+          - not_null
+
+      - name: latitude
+        description: Geographic latitude of the restaurant.
+        data_tests:
+          - not_null
+          
+      - name: longitude
+        description: Geographic longitude of the restaurant.
+        data_tests:
+          - not_null
+          
+      - name: avg_prep_time_mins
+        description: Average food preparation time in minutes.
+        data_tests:
+          - not_null
+
+      - name: is_active
+        description: Indicates whether the restaurant is currently active.
+        data_tests:
+          - not_null
+
+      - name: created_at
+        description: Timestamp when the restaurant was created.
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        description: Timestamp when the restaurant was last updated.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original source system.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - postgres
+
+
+    data_test:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "latitude >= -90 AND latitude <= 90"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "longitude >= -180 AND longitude <= 180"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "avg_prep_time_mins > 0"

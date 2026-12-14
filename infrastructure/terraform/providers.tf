@@ -24,7 +24,6 @@ provider "aws" {
   profile = var.aws_personal_profile
 }
 
-
 provider "databricks" {
   alias   = "workspace"
   host    = var.databricks_host
