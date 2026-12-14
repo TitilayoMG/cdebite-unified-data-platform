@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: bronze
+    catalog: cdebite
+    schema: bronze
+    description: Raw data ingested from multiple sources.
+
+    config:
+      enabled: true
+      meta:
+        owner: "@madina"
+
+    tables:
+      - name: users
+        description: User data ingested from PostgreSQL.
+        config:
+          enabled: true
+
+config:
+  enabled: true
+  event_time: load_time

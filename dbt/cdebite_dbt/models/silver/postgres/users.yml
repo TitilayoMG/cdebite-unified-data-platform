@@ -1,0 +1,71 @@
+
+
+
+version: 2
+models:
+  - name: users
+    description: >
+      Cleaned and standardized user records from the PostgreSQL
+      users table, stored in the silver layer.
+
+    columns:
+      - name: user_id
+        description: Unique identifier for each user.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: full_name
+        description: User's full name.
+        data_tests:
+          - not_null
+
+      - name: email
+        description: User's email address, standardized to lowercase.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: phone_number
+        description: User's contact phone number.
+
+      - name: city
+        description: User's registered city.
+        data_tests:
+          - not_null
+
+      - name: signup_at
+        description: Timestamp when the user registered.
+        data_tests:
+          - not_null
+
+      - name: account_status
+        description: Current account status.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - active
+                  - suspended
+                  - deleted
+
+      - name: updated_at
+        description: Timestamp when the source record was last updated.
+
+      # - name: load_time
+      #   description: Timestamp when the record was ingested into the data lake.
+      #   data_tests:
+      #     - not_null
+
+      - name: source
+        description: Origin of the source record.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - postgres
+
+      # - name: _rescued_data
+      #   description: Records containing data that could not be parsed.

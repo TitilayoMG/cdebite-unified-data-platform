@@ -1,0 +1,141 @@
+
+
+
+version: 2
+
+models:
+  - name: orders
+    description: >
+      Cleaned and standardized order records from PostgreSQL,
+      stored in the Silver layer.
+
+    columns:
+      - name: order_id
+        description: Unique identifier for each order.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: user_id
+        description: Identifier of the customer who placed the order.
+        data_tests:
+          - not_null
+
+      - name: restaurant_id
+        description: Identifier of the restaurant receiving the order.
+        data_tests:
+          - not_null
+
+      - name: delivery_latitude
+        description: Latitude of the delivery location.
+        data_tests:
+          - not_null
+         
+      - name: delivery_longitude
+        description: Longitude of the delivery location.
+        data_tests:
+          - not_null
+          
+      - name: courier_id
+        description: Identifier of the assigned courier.
+
+      - name: promo_code
+        description: Promotional code applied to the order.
+
+      - name: order_status
+        description: Current status of the order.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - placed
+                  - preparing
+                  - picked_up
+                  - delivered
+                  - cancelled
+
+      - name: subtotal_amount
+        description: Order subtotal before delivery fees and discounts.
+        data_tests:
+          - not_null
+          
+      - name: delivery_fee
+        description: Delivery fee charged for the order.
+        data_tests:
+          - not_null
+          
+      - name: discount_amount
+        description: Discount applied to the order.
+        data_tests:
+          - not_null
+
+      - name: total_amount
+        description: Final amount charged for the order.
+        data_tests:
+          - not_null
+
+      - name: placed_at
+        description: Timestamp when the order was placed.
+        data_tests:
+          - not_null
+
+      - name: preparing_at
+        description: Timestamp when restaurant preparation started.
+
+      - name: picked_up_at
+        description: Timestamp when the courier picked up the order.
+
+      - name: delivered_at
+        description: Timestamp when the order was delivered.
+
+      - name: cancelled_at
+        description: Timestamp when the order was cancelled.
+
+      - name: updated_at
+        description: Timestamp when the source record was last updated.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original source system.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - postgres
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              total_amount = subtotal_amount + delivery_fee - discount_amount
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              (preparing_at IS NULL OR preparing_at >= placed_at)
+              AND (picked_up_at IS NULL OR picked_up_at >= preparing_at)
+              AND (delivered_at IS NULL OR delivered_at >= picked_up_at)
+              AND (cancelled_at IS NULL OR cancelled_at >= placed_at)
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "subtotal_amount >= 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "delivery_fee >= 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "discount_amount >= 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "total_amount >= 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "delivery_latitude >= -90 AND delivery_latitude <= 90"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "delivery_longitude >= -180 AND delivery_longitude <= 180"
+

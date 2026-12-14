@@ -1,0 +1,64 @@
+
+
+
+version: 2
+
+models:
+  - name: couriers
+    description: >
+      Cleaned and standardized courier records from PostgreSQL,
+      stored in the Silver layer.
+
+    columns:
+      - name: courier_id
+        description: Unique identifier for each courier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: full_name
+        description: Full name of the courier.
+        data_tests:
+          - not_null
+
+      - name: phone_number
+        description: Courier contact phone number.
+        data_tests:
+          - not_null
+
+      - name: city
+        description: City where the courier operates.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Lisbon
+                  - Porto
+                  - Braga
+                  - Coimbra
+
+      - name: vehicle_type
+        description: Vehicle used by the courier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - bicycle
+                  - scooter
+                  - motorcycle
+
+      - name: created_at
+        description: Timestamp when the courier record was created.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original source system.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - postgres
