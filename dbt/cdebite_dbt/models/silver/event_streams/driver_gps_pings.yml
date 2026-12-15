@@ -1,0 +1,107 @@
+
+version: 2
+
+models:
+  - name: driver_gps_pings
+    description: >
+      Cleaned courier GPS telemetry data capturing location,
+      movement, delivery status, and device battery information.
+
+    columns:
+      - name: ping_id
+        description: Unique identifier for each GPS ping.
+        data_tests:
+          - not_null
+          # - unique
+
+      - name: courier_id
+        description: Unique identifier of the courier.
+        data_tests:
+          - not_null
+
+      - name: order_id
+        description: Identifier of the associated delivery order.
+
+      - name: ping_timestamp
+        description: Timestamp when the GPS location was recorded.
+        data_tests:
+          - not_null
+
+      - name: received_at
+        description: Timestamp when the GPS ping was received.
+        data_tests:
+          - not_null
+
+      - name: latitude
+        description: Geographic latitude of the courier.
+        data_tests:
+          - not_null
+         
+      - name: longitude
+        description: Geographic longitude of the courier.
+        data_tests:
+          - not_null
+          
+      - name: speed_kmh
+        description: Courier speed in kilometres per hour.
+        data_tests:
+          - not_null
+          
+      - name: heading_deg
+        description: Direction of courier movement in degrees.
+        # data_tests:
+        #   - not_null
+          
+      - name: accuracy_m
+        description: GPS location accuracy in metres.
+        data_tests:
+          - not_null
+          
+      - name: courier_status
+        description: Current delivery status of the courier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - delivering
+                  - delivered
+
+      - name: battery_pct
+        description: Remaining courier device battery percentage.
+        data_tests:
+          - not_null
+          
+      - name: source
+        description: Original data source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["s3"]
+
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "latitude BETWEEN -90 AND 90"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "longitude BETWEEN -180 AND 180"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "speed_kmh >= 0"
+
+      # - dbt_utils.expression_is_true:
+      #     arguments:
+      #       expression: "heading_deg >= 0 AND heading_deg < 360"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "accuracy_m >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "battery_pct BETWEEN 0 AND 100"

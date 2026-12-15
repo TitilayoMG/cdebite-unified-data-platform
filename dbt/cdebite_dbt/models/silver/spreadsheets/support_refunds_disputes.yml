@@ -1,0 +1,68 @@
+
+
+version: 2
+
+models:
+  - name: support_refunds_disputes
+    description: >
+      Cleaned customer support refund and dispute records,
+      including order references, refund reasons, amounts and statuses.
+
+    columns:
+      - name: ticket_id
+        description: Unique identifier for each support ticket.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: Identifier of the order associated with the support ticket.
+        data_tests:
+          - not_null
+
+      - name: reason
+        description: Reason for the refund or dispute.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - late_delivery
+                  - cold_food
+                  - missing_item
+                  - wrong_order
+
+      - name: refund_amount
+        description: Monetary amount requested or approved for refund.
+        data_tests:
+          - not_null
+
+      - name: status
+        description: Current status of the refund or dispute.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - approved
+                  - pending
+
+      - name: created_at
+        description: Timestamp when the support ticket was created.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original data source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - google_api
+
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "refund_amount >= 0"

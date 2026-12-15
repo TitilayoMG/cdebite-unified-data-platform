@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: app_events
+    description: >
+      Cleaned application telemetry events capturing user sessions,
+      restaurant interactions, checkout activities and order placements.
+
+    columns:
+
+      - name: event_id
+        description: Unique identifier for each application event.
+        data_tests:
+          - not_null
+          # - unique
+
+      - name: session_id
+        description: Identifier of the user session.
+        data_tests:
+          - not_null
+
+      - name: user_id
+        description: Identifier of the user who triggered the event.
+        data_tests:
+          - not_null
+
+      - name: order_id
+        description: Identifier of the associated order, when applicable.
+
+      - name: restaurant_id
+        description: Identifier of the associated restaurant, when applicable.
+
+      - name: event_name
+        description: Name of the application event.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - app_opened
+                  - restaurant_viewed
+                  - item_added
+                  - checkout_started
+                  - order_placed
+
+      - name: event_timestamp
+        description: Timestamp when the event occurred.
+        data_tests:
+          - not_null
+
+      - name: ingested_at
+        description: Timestamp when the event entered the ingestion pipeline.
+        # data_tests:
+        #   - not_null
+
+      - name: device_platform
+        description: Platform used to generate the event.
+
+      - name: app_version
+        description: Version of the application used.
+
+      - name: city
+        description: City associated with the event.
+
+      - name: promo_code
+        description: Promotional code associated with the event, if applicable.
+
+      # - name: event_properties
+      #   description: Additional event-specific metadata.
+
+      - name: cart_value
+        description: Total cart value associated with the event.
+        data_tests:
+          - not_null:
+              config:
+                where: "event_name IN ('item_added', 'checkout_started', 'order_placed')"
+         
+      - name: item_count
+        description: Number of items in the user's cart at the time of the event.
+        data_tests:
+          - not_null:
+              config:
+                where: "event_name IN ('item_added', 'checkout_started', 'order_placed')"
+          
+      - name: source
+        description: Original data source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["s3"]
+
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "cart_value >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "item_count >= 0"
