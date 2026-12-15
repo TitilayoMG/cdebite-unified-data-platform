@@ -1,0 +1,32 @@
+
+
+
+version: 2
+
+sources:
+  - name: Telemetry_events
+    catalog: cdebite
+    schema: bronze
+    description: Raw telemetry and platform event data ingested from AWS S3.
+
+    config:
+      enabled: true
+      meta:
+        owner: "@madina"
+
+    tables:
+      - name: events_app_events
+        description: >
+          Raw application events capturing user sessions, restaurant interactions,
+          checkout activities, and order placement events.
+        config:
+          enabled: true
+          event_time: event_timestamp
+
+      - name: events_driver_gps_pings
+        description: >
+          Raw GPS telemetry data capturing courier locations, movement,
+          delivery status, speed, heading, and device battery levels.
+        config:
+          enabled: true
+          event_time: ping_timestamp
