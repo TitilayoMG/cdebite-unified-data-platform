@@ -1,0 +1,90 @@
+
+
+version: 2
+
+models:
+  - name: marketing_campaigns_promos
+    description: >
+      Cleaned marketing campaign and promotional discount data,
+      including promo codes, discount rules, campaign dates and
+      target cities.
+
+    columns:
+      - name: campaign_promo_id
+        description: Unique identifier for each campaign promotion.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: campaign_name
+        description: Name of the marketing campaign.
+        data_tests:
+          - not_null
+
+      - name: promo_code
+        description: Promotional code customers can use.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: discount_type
+        description: Type of discount applied.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - percentage
+                  - fixed_amount
+
+      - name: discount_value
+        description: Numeric value of the promotional discount.
+        data_tests:
+          - not_null
+
+      - name: min_order_subtotal
+        description: Minimum order subtotal required to use the promotion.
+        data_tests:
+          - not_null
+
+      - name: start_date
+        description: Date the campaign becomes active.
+        data_tests:
+          - not_null
+
+      - name: end_date
+        description: Date the campaign expires.
+        data_tests:
+          - not_null
+
+      - name: target_city
+        description: City targeted by the promotion, or ALL for all cities.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original data source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - google_api
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "discount_value >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "min_order_subtotal >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "end_date >= start_date"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              (discount_type != 'percentage' OR discount_value <= 100)

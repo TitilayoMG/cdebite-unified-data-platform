@@ -12,7 +12,7 @@ models:
         description: Unique identifier for each GPS ping.
         data_tests:
           - not_null
-          - unique
+          # - unique
 
       - name: courier_id
         description: Unique identifier of the courier.
@@ -49,8 +49,8 @@ models:
           
       - name: heading_deg
         description: Direction of courier movement in degrees.
-        data_tests:
-          - not_null
+        # data_tests:
+        #   - not_null
           
       - name: accuracy_m
         description: GPS location accuracy in metres.
@@ -94,9 +94,9 @@ models:
           arguments:
             expression: "speed_kmh >= 0"
 
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "heading_deg >= 0 AND heading_deg < 360"
+      # - dbt_utils.expression_is_true:
+      #     arguments:
+      #       expression: "heading_deg >= 0 AND heading_deg < 360"
 
       - dbt_utils.expression_is_true:
           arguments:

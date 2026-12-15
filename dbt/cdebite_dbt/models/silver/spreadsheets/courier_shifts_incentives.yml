@@ -1,0 +1,82 @@
+
+
+version: 2
+
+models:
+  - name: courier_shifts_incentives
+    description: >
+      Cleaned courier shift schedules and compensation data,
+      including working hours, vehicle types, hourly rates,
+      and peak delivery incentives.
+    columns:
+      - name: shift_id
+        description: Unique identifier for each courier shift.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: courier_id
+        description: Unique identifier of the courier.
+        data_tests:
+          - not_null
+
+      - name: city
+        description: City where the courier shift takes place.
+        data_tests:
+          - not_null
+
+      - name: vehicle_type
+        description: Type of vehicle used by the courier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - motorcycle
+                  - scooter
+                  - bicycle
+
+      - name: shift_start_ts
+        description: Scheduled start timestamp of the courier shift.
+        data_tests:
+          - not_null
+
+      - name: shift_end_ts
+        description: Scheduled end timestamp of the courier shift.
+        data_tests:
+          - not_null
+
+      - name: base_hourly_rate
+        description: Base hourly compensation for the courier.
+        data_tests:
+          - not_null
+
+      - name: peak_bonus_per_order
+        description: Additional compensation per order during peak periods.
+        data_tests:
+          - not_null
+
+      # - name: load_time
+      #   description: Timestamp when the record was loaded into Bronze.
+      #   data_tests:
+      #     - not_null
+
+      - name: source
+        description: Original ingestion source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["google_api"]
+
+      - name: _rescued_data
+        description: Data that could not be parsed correctly during ingestion.
+
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              shift_end_ts > shift_start_ts
+              AND base_hourly_rate >= 0
+              AND peak_bonus_per_order >= 0

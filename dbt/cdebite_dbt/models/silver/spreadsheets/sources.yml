@@ -1,31 +1,39 @@
 
 
 version: 2
-
 sources:
-  - name: postgres
+  - name: spreadsheets
     catalog: cdebite
     schema: bronze
-    tables:
-      - name: customers
-      - name: users
-      - name: restaurants
-      - name: order_items
-      - name: payments
-      - name: orders
+    description: Raw operational and business data ingested from spreadsheets and Google APIs.
+    config:
+      enabled: true
+      meta:
+        owner: "@madina"
 
-  - name: events_streams
-    catalog: cdebite
-    schema: bronze
     tables:
-      - name: app_events
-      - name: driver_gps_pings
+      - name: google_courier_shifts_incentives
+        description: >
+          Raw courier shift schedules, vehicle types, hourly pay rates,
+          and peak-period delivery incentives.
+        config:
+          enabled: true
+          event_time: load_time
 
-  - name: google_sheets
-    catalog: cdebite
-    schema: bronze
-    tables:
-      - name: marketing_campaigns_promos
-      - name: support_refunds_disputes
-      - name: courier_shifts_incentives
-      - name: restuarant_commission_contracts
+      - name: google_marketing_campaigns_promos
+        description: Marketing campaigns and promotional discount data ingested from Google Sheets.
+        config:
+          enabled: true
+          event_time: load_time
+
+      - name: google_support_refunds_disputes
+        description: Customer support refund and dispute data ingested from Google Sheets.
+        config:
+          enabled: true
+          event_time: load_time
+
+      - name: google_restuarant_commission_contracts
+        description: Restaurant commission contracts and onboarding fee data ingested from Google Sheets.
+        config:
+          enabled: true
+          event_time: load_time

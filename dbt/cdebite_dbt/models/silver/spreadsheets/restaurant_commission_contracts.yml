@@ -1,0 +1,67 @@
+
+version: 2
+
+models:
+  - name: restaurant_commission_contracts
+    description: >
+      Cleaned restaurant commission contracts containing commission
+      percentages, onboarding fees and contract effective periods.
+
+    columns:
+      - name: contract_id
+        description: Unique identifier for each commission contract record.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: restaurant_id
+        description: Identifier of the restaurant covered by the contract.
+        data_tests:
+          - not_null
+
+      - name: restaurant_name
+        description: Name of the restaurant.
+        data_tests:
+          - not_null
+
+      - name: commission_pct
+        description: Commission percentage charged on restaurant orders.
+        data_tests:
+          - not_null
+
+      - name: onboarding_fee
+        description: One-time onboarding fee charged to the restaurant.
+        data_tests:
+          - not_null
+
+      - name: effective_from
+        description: Date the commission contract becomes effective.
+        data_tests:
+          - not_null
+
+      - name: effective_to
+        description: Date the commission contract expires.
+        data_tests:
+          - not_null
+
+      - name: source
+        description: Original data source.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - google_api
+
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "commission_pct >= 0 AND commission_pct <= 100"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "onboarding_fee >= 0"
+
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "effective_to >= effective_from"
