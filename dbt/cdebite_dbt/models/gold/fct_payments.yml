@@ -1,0 +1,22 @@
+
+version: 2
+
+models:
+  - name: fct_payments
+    description: "Gold payments fact table."
+
+    columns:
+      - name: payment_id
+        description: "Unique payment identifier."
+        tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        description: "Associated order identifier."
+        tests:
+          - not_null
+
+      - name: updated_at
+        tests:
+          - not_null
