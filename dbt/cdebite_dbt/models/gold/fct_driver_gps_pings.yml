@@ -1,0 +1,27 @@
+
+
+version: 2
+
+models:
+  - name: fct_driver_gps_pings
+    description: "Gold driver GPS pings fact table."
+
+    columns:
+      - name: ping_id
+        description: "Unique GPS ping identifier."
+        tests:
+          - unique
+          - not_null
+
+      - name: courier_id
+        description: "Courier associated with the GPS ping."
+        tests:
+          - not_null
+
+      - name: ping_timestamp
+        tests:
+          - not_null
+
+      - name: received_at
+        tests:
+          - not_null
