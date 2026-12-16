@@ -11,7 +11,7 @@ WITH source AS (
 
 cleaned AS (
 
-    SELECT
+    SELECT DISTINCT
         CAST(user_id AS STRING) AS user_id,
         TRIM(full_name) AS full_name,
         LOWER(TRIM(email)) AS email,
@@ -19,8 +19,7 @@ cleaned AS (
         INITCAP(TRIM(city)) AS city,
         CAST(signup_at AS TIMESTAMP) AS signup_at,
         LOWER(TRIM(account_status)) AS account_status,
-        CAST(updated_at AS TIMESTAMP) AS updated_at,
-        source
+        CAST(updated_at AS TIMESTAMP) AS updated_at
 
     FROM source
 

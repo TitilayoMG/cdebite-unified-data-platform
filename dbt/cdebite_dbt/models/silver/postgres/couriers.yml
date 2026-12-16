@@ -53,12 +53,3 @@ models:
         description: Timestamp when the courier record was created.
         data_tests:
           - not_null
-
-      - name: source
-        description: Original source system.
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values:
-                  - postgres

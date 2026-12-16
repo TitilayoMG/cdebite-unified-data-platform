@@ -10,7 +10,7 @@ WITH source AS (
 ),
 
 cleaned AS (
-    SELECT
+    SELECT DISTINCT
         CAST(restaurant_id AS STRING) AS restaurant_id,
         TRIM(restaurant_name) AS restaurant_name,
         INITCAP(TRIM(cuisine_type)) AS cuisine_type,
@@ -21,8 +21,7 @@ cleaned AS (
         CAST(avg_prep_time_mins AS INT) AS avg_prep_time_mins,
         CAST(is_active AS BOOLEAN) AS is_active,
         CAST(created_at AS TIMESTAMP) AS created_at,
-        CAST(updated_at AS TIMESTAMP) AS updated_at,
-        source
+        CAST(updated_at AS TIMESTAMP) AS updated_at
 
     FROM source
 

@@ -14,7 +14,7 @@ WITH source AS (
 
 cleaned AS (
 
-    SELECT
+    SELECT DISTINCT
         -- Identifiers
         TRIM(shift_id) AS shift_id,
         CAST(courier_id AS STRING) AS courier_id,
@@ -29,10 +29,7 @@ cleaned AS (
 
         -- Compensation
         CAST(base_hourly_rate AS DECIMAL(10,2)) AS base_hourly_rate,
-        CAST(peak_bonus_per_order AS DECIMAL(10,2)) AS peak_bonus_per_order,
-
-        -- Ingestion metadata
-        source
+        CAST(peak_bonus_per_order AS DECIMAL(10,2)) AS peak_bonus_per_order
 
     FROM source
 
