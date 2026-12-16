@@ -81,7 +81,8 @@ def postgres_extraction():
                 logger.info("Processing table: %s", table)
 
                 # Get column names from config
-                columns = list(table_config["columns"].keys())
+                columns = table_config["columns"]
+                # columns = list(table_config["columns"].keys())
 
                 # Extract records using configured columns
                 rows = extract_table(connection, table, schema, columns)
@@ -90,7 +91,6 @@ def postgres_extraction():
 
                 # Add metadata columns
                 df["load_time"] = datetime.now(timezone.utc).isoformat()
-                # df["file_name"] = table
                 df["source"] = source
 
                 logger.info("Table: %s | Column count: %s", table, len(df.columns))
@@ -277,6 +277,7 @@ def spreadsheets_extract():
     logger.info(f"Found {len(files)} spreadsheet")
     source = "google_api"
     tables = config["sources"]["google_api"]["tables"]
+    
     for table_name in tables:
         spreadsheet = next((file for file in files if file["name"] == table_name), None)
 
