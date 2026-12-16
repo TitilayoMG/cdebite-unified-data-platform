@@ -1,0 +1,31 @@
+
+
+version: 2
+
+models:
+  - name: dim_restaurant_contracts
+    description: "Gold restaurant commission contracts dimension."
+
+    columns:
+      - name: contract_id
+        description: "Unique restaurant contract identifier."
+        tests:
+          - unique
+          - not_null
+
+      - name: restaurant_id
+        description: "Restaurant associated with the contract."
+        tests:
+          - not_null
+
+      - name: commission_pct
+        tests:
+          - not_null
+
+      - name: effective_from
+        tests:
+          - not_null
+
+      - name: load_time
+        tests:
+          - not_null
