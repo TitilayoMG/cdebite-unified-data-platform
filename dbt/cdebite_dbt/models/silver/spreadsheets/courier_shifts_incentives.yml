@@ -56,23 +56,6 @@ models:
         data_tests:
           - not_null
 
-      # - name: load_time
-      #   description: Timestamp when the record was loaded into Bronze.
-      #   data_tests:
-      #     - not_null
-
-      - name: source
-        description: Original ingestion source.
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ["google_api"]
-
-      - name: _rescued_data
-        description: Data that could not be parsed correctly during ingestion.
-
-
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:

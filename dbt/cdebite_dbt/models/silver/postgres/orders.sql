@@ -14,7 +14,8 @@ WITH source AS (
 cleaned AS (
 
     SELECT DISTINCT
-        CAST(order_id AS STRING) AS order_id,
+   
+        LOWER(CAST(order_id AS STRING)) AS order_id,
         CAST(user_id AS STRING) AS user_id,
         CAST(restaurant_id AS STRING) AS restaurant_id,
         CAST(delivery_latitude AS DOUBLE) AS delivery_latitude,

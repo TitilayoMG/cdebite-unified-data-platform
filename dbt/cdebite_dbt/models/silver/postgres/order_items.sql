@@ -15,7 +15,7 @@ cleaned AS (
 
     SELECT DISTINCT
         CAST(order_item_id AS STRING) AS order_item_id,
-        CAST(order_id AS STRING) AS order_id,
+        LOWER(CAST(order_id AS STRING)) AS order_id,
         TRIM(item_name) AS item_name,
         INITCAP(TRIM(item_category)) AS item_category,
         CAST(quantity AS INT) AS quantity,
