@@ -1,0 +1,35 @@
+
+
+version: 2
+
+models:
+  - name: fct_order_items
+    description: "Gold order items fact table."
+
+    columns:
+      - name: order_item_id
+        description: "Unique order item identifier."
+        tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        description: "Associated order identifier."
+        tests:
+          - not_null
+
+      - name: quantity
+        tests:
+          - not_null
+
+      - name: unit_price
+        tests:
+          - not_null
+
+      - name: line_total
+        tests:
+          - not_null
+
+      - name: created_at
+        tests:
+          - not_null

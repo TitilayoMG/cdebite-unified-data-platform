@@ -1,0 +1,29 @@
+
+
+version: 2
+
+models:
+  - name: fct_orders
+    description: "Gold orders fact table."
+
+    columns:
+      - name: order_id
+        description: "Unique order identifier."
+        tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        description: "Customer who placed the order."
+        tests:
+          - not_null
+
+      - name: restaurant_id
+        description: "Restaurant associated with the order."
+        tests:
+          - not_null
+
+      - name: updated_at
+        description: "Last update timestamp."
+        tests:
+          - not_null

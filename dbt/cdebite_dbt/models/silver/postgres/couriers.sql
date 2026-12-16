@@ -20,8 +20,7 @@ cleaned AS (
         TRIM(phone_number) AS phone_number,
         INITCAP(TRIM(city)) AS city,
         LOWER(TRIM(vehicle_type)) AS vehicle_type,
-        CAST(created_at AS TIMESTAMP) AS created_at,
-        source
+        CAST(created_at AS TIMESTAMP) AS created_at
 
     FROM source
 
