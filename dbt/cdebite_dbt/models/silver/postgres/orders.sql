@@ -13,7 +13,7 @@ WITH source AS (
 
 cleaned AS (
 
-    SELECT
+    SELECT DISTINCT
         CAST(order_id AS STRING) AS order_id,
         CAST(user_id AS STRING) AS user_id,
         CAST(restaurant_id AS STRING) AS restaurant_id,
@@ -31,8 +31,7 @@ cleaned AS (
         CAST(picked_up_at AS TIMESTAMP) AS picked_up_at,
         CAST(delivered_at AS TIMESTAMP) AS delivered_at,
         CAST(cancelled_at AS TIMESTAMP) AS cancelled_at,
-        CAST(updated_at AS TIMESTAMP) AS updated_at,
-        source
+        CAST(updated_at AS TIMESTAMP) AS updated_at
 
     FROM source
 

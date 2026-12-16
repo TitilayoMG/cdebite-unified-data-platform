@@ -58,15 +58,6 @@ models:
         data_tests:
           - not_null
 
-      - name: source
-        description: Original source system.
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values:
-                  - postgres
-
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:

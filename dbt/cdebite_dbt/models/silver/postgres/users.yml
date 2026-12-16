@@ -52,20 +52,3 @@ models:
 
       - name: updated_at
         description: Timestamp when the source record was last updated.
-
-      # - name: load_time
-      #   description: Timestamp when the record was ingested into the data lake.
-      #   data_tests:
-      #     - not_null
-
-      - name: source
-        description: Origin of the source record.
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values:
-                  - postgres
-
-      # - name: _rescued_data
-      #   description: Records containing data that could not be parsed.

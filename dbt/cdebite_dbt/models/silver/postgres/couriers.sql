@@ -14,7 +14,7 @@ WITH source AS (
 
 cleaned AS (
 
-    SELECT
+    SELECT DISTINCT
         CAST(courier_id AS STRING) AS courier_id,
         TRIM(full_name) AS full_name,
         TRIM(phone_number) AS phone_number,
