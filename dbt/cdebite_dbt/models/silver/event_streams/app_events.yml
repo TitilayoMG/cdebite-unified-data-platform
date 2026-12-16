@@ -12,7 +12,7 @@ models:
         description: Unique identifier for each application event.
         data_tests:
           - not_null
-          # - unique
+          - unique
 
       - name: session_id
         description: Identifier of the user session.
@@ -82,14 +82,6 @@ models:
               config:
                 where: "event_name IN ('item_added', 'checkout_started', 'order_placed')"
           
-      - name: source
-        description: Original data source.
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ["s3"]
-
 
     data_tests:
       - dbt_utils.expression_is_true:

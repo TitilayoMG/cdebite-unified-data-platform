@@ -13,7 +13,7 @@ WITH source AS (
 
 cleaned AS (
 
-    SELECT
+    SELECT DISTINCT
         -- Identifiers
         CAST(ping_id AS STRING) AS ping_id,
         CAST(courier_id AS STRING) AS courier_id,
@@ -34,10 +34,7 @@ cleaned AS (
 
         -- Courier information
         LOWER(TRIM(courier_status)) AS courier_status,
-        CAST(battery_pct AS INT) AS battery_pct,
-
-        -- Ingestion metadata
-        source
+        CAST(battery_pct AS INT) AS battery_pct
 
     FROM source
 
