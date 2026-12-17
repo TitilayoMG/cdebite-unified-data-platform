@@ -42,7 +42,7 @@ with DAG(
     postgres_ingestion = DatabricksRunNowOperator(
         task_id="postgres_ingestion",
         databricks_conn_id="databricks_default",
-        job_id=63291337030503,
+        job_id=--63291337030503,
     )
 
     events_ingestion = DatabricksRunNowOperator(
@@ -54,7 +54,7 @@ with DAG(
     spreadsheets_ingestion = DatabricksRunNowOperator(
             task_id="spreadsheets_ingestion",
             databricks_conn_id="databricks_default",
-            job_id=63291337030503,
+            job_id=--63291337030503,
         )
 
     # Run tasks sequentially
