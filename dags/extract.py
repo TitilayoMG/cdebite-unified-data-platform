@@ -269,7 +269,7 @@ def events_extraction():
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SERVICE_ACCOUNT_FILE = (PROJECT_ROOT / "credentials" / "google-service-account.json")
 
-def spreadsheets_extract():
+def spreadsheets_extraction():
     logger = get_logger("spreadsheets_extraction")
 
     client = gspread.service_account(filename=str(SERVICE_ACCOUNT_FILE))
