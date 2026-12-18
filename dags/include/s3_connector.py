@@ -10,7 +10,6 @@ from collections import defaultdict
 from pathlib import PurePosixPath
 import re  
 from airflow.sdk import Variable
-from include.postgres_connector import get_logger
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
 logger = logging.getLogger(__name__)

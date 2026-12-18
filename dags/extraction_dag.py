@@ -1,5 +1,5 @@
 
-
+from airflow.providers.standard.operators.bash import BashOperator
 from airflow import DAG
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.providers.databricks.operators.databricks import (
@@ -17,10 +17,12 @@ from extract import (
 
 POSTGRES_INGESTION_JOB_ID = Variable.get("POSTGRES_INGESTION_JOB_ID")
 
+    
 with DAG(
     dag_id="cdebite_data_pipeline",
     start_date=datetime(2026, 12, 1),
     schedule=None,
+    max_active_tasks=5,
     catchup=False,
     tags=["cdebite", "unified_platform"],
 ) as dag:
@@ -58,9 +60,18 @@ with DAG(
             job_id="{{ var.value.SPREADSHEETS_INGESTION_JOB_ID }}",
         )
 
+    dbt_build = BashOperator(
+        task_id="dbt_build",
+        bash_command="""
+            cd /opt/airflow/dbt/cdebite_dbt &&
+            dbt build
+        """,
+    )
+
     # Run tasks sequentially
 postgres_extract >> postgres_ingestion
 events_extract >> events_ingestion
 spreadsheets_extract >> spreadsheets_ingestion
+[postgres_ingestion, events_ingestion, spreadsheets_ingestion] >> dbt_build
 
 
