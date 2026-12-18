@@ -9,45 +9,54 @@ import os
 import io
 import psycopg2
 from datetime import datetime, timezone
-from dotenv import load_dotenv
+# from dotenv import load_dotenv
+from airflow.sdk import Variable
+
+import json
+from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
 
-
-load_dotenv()
+# load_dotenv()
 
 # ------------------------------------------------------------------
 # Postgres Extract Function: Logger
 # ------------------------------------------------------------------
-def get_logger(name: str) -> logging.Logger:
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
-    if logger.handlers:
-        return logger
 
-    formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-    )
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-
-    logger.addHandler(console_handler)
-    return logger
-
-
-
+region = Variable.get("REGION")
+parameter_name = Variable.get("DB_SSM_PARAMETER")
+# profile_name= Variable.get("AWS_PROFILE")
 
 # ------------------------------------------------------------------
 # GET SSM CREDENTIALS
 # ------------------------------------------------------------------
-logger = get_logger(__name__)
-region = os.getenv("REGION")
+logger = logging.getLogger(__name__)
+# region = os.getenv("REGION")
+# def get_ssm_credentials():
+#     # parameter_name = os.getenv("DB_SSM_PARAMETER")
+#     session = boto3.Session(
+#         profile_name=profile_name,
+#         region_name=region
+#     )
+#     ssm = session.client("ssm")
+#     response = ssm.get_parameter(
+#         Name=parameter_name,
+#         WithDecryption=True
+#     )
+#     credentials = json.loads(
+#         response["Parameter"]["Value"]
+#     )
+
+#     logger.info("Successfully retrieved PostgreSQL credentials")
+#     return credentials
+
 def get_ssm_credentials():
-    parameter_name = os.getenv("DB_SSM_PARAMETER")
-    session = boto3.Session(
-        profile_name=os.getenv("AWS_PROFILE"),
+    hook = AwsBaseHook(
+        aws_conn_id="cdebite-aws",
+        client_type="ssm",
         region_name=region
     )
-    ssm = session.client("ssm")
+    ssm = hook.get_conn()
+
     response = ssm.get_parameter(
         Name=parameter_name,
         WithDecryption=True
@@ -57,6 +66,7 @@ def get_ssm_credentials():
     )
 
     logger.info("Successfully retrieved PostgreSQL credentials")
+
     return credentials
 
 # ------------------------------------------------------------------
@@ -80,11 +90,33 @@ def get_postgres_connection(credentials):
 # ------------------------------------------------------------------
 # UPLOAD TO S3
 # ------------------------------------------------------------------
-def upload_to_s3(df, source, table, bucket, load_timestamp):
-    # s3_client = boto3.client("s3")
+# def upload_to_s3(df, source, table, bucket, load_timestamp):
+#     # s3_client = boto3.client("s3")
+#     PROFILES_NAME=personal_unified-platform
+#     session = boto3.Session(profile_name=PROFILES_NAME)
+#     s3_client = session.client("s3", region_name=region)
 
-    session = boto3.Session(profile_name=os.getenv("AWS_PERSONAL_PROFILE"))
-    s3_client = session.client("s3", region_name=region)
+#     parquet_buffer = io.BytesIO()
+
+#     df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
+#     file_size = parquet_buffer.getbuffer().nbytes
+
+#     s3_key = f"raw/{source}/{table}/{table}_{load_timestamp}.parquet"
+#     s3_client.put_object(
+#         Bucket=bucket,
+#         Key=s3_key,
+#         Body=parquet_buffer.getvalue()
+#     )
+#     return s3_key, file_size
+
+def upload_to_s3(df, source, table, bucket, load_timestamp):
+    hook = AwsBaseHook(
+        aws_conn_id="personal_unified-platform",
+        client_type="s3",
+        region_name=region
+    )
+
+    s3_client = hook.get_conn()
 
     parquet_buffer = io.BytesIO()
 
@@ -92,13 +124,14 @@ def upload_to_s3(df, source, table, bucket, load_timestamp):
     file_size = parquet_buffer.getbuffer().nbytes
 
     s3_key = f"raw/{source}/{table}/{table}_{load_timestamp}.parquet"
+
     s3_client.put_object(
         Bucket=bucket,
         Key=s3_key,
         Body=parquet_buffer.getvalue()
     )
-    return s3_key, file_size
 
+    return s3_key, file_size
 # ------------------------------------------------------------------
 # EXTRACT TABLE
 # ------------------------------------------------------------------

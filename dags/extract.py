@@ -7,23 +7,24 @@ import time
 from pathlib import Path
 from datetime import datetime, timezone
 import pandas as pd
-import os
+import logging
 import io
 import gspread
+from airflow.sdk import Variable
+
 
 
 # -------------------------
 # Custom imports
 # -------------------------
-from services.s3_connector import (
+from include.s3_connector import (
     get_s3_client,
     list_parquet_files,
     read_parquet_file,
     group_files_by_month,
 )
 
-from services.postgres_connector import (
-    get_logger, 
+from include.postgres_connector import (
     get_ssm_credentials, 
     get_postgres_connection, 
     extract_table, 
@@ -38,18 +39,23 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 with open(PROJECT_ROOT / "config" / "tables.json") as file:
     config = json.load(file)
 
+logger = logging.getLogger(__name__)
+
 # -------------------------
 # VARIABLES
 # -------------------------
-DESTINATION_BUCKET = os.getenv("DESTINATION_BUCKET")
-DESTINATION_PREFIX = os.getenv("DESTINATION_PREFIX")
-SOURCE_BUCKET = os.getenv("SOURCE_BUCKET")
+# DESTINATION_BUCKET = os.getenv("DESTINATION_BUCKET")
+# DESTINATION_PREFIX = os.getenv("DESTINATION_PREFIX")
+# SOURCE_BUCKET = os.getenv("SOURCE_BUCKET")
+
+DESTINATION_BUCKET = Variable.get("DESTINATION_BUCKET")
+DESTINATION_PREFIX = Variable.get("DESTINATION_PREFIX")
+SOURCE_BUCKET = Variable.get("SOURCE_BUCKET")
 
 # ------------------------------------------------------------------
 # DATA SOURCE:  Postgres Extract
 # ------------------------------------------------------------------
 def postgres_extraction():
-    logger = get_logger("postgres_extraction")
     start_time = time.perf_counter()
 
     logger.info("=" * 60)
@@ -81,7 +87,8 @@ def postgres_extraction():
                 logger.info("Processing table: %s", table)
 
                 # Get column names from config
-                columns = list(table_config["columns"].keys())
+                columns = table_config["columns"]
+                # columns = list(table_config["columns"].keys())
 
                 # Extract records using configured columns
                 rows = extract_table(connection, table, schema, columns)
@@ -90,7 +97,6 @@ def postgres_extraction():
 
                 # Add metadata columns
                 df["load_time"] = datetime.now(timezone.utc).isoformat()
-                # df["file_name"] = table
                 df["source"] = source
 
                 logger.info("Table: %s | Column count: %s", table, len(df.columns))
@@ -180,7 +186,6 @@ def postgres_extraction():
 # DATA SOURCE:  s3 Extract
 # ------------------------------------------------------------------
 def events_extraction():
-    logger = get_logger("s3_extraction")
     source_s3_client = get_s3_client()
 
     source = config["sources"]["s3"]
@@ -269,14 +274,13 @@ def events_extraction():
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SERVICE_ACCOUNT_FILE = (PROJECT_ROOT / "credentials" / "google-service-account.json")
 
-def spreadsheets_extract():
-    logger = get_logger("spreadsheets_extraction")
-
+def spreadsheets_extraction():
     client = gspread.service_account(filename=str(SERVICE_ACCOUNT_FILE))
     files = client.list_spreadsheet_files()
     logger.info(f"Found {len(files)} spreadsheet")
     source = "google_api"
     tables = config["sources"]["google_api"]["tables"]
+    
     for table_name in tables:
         spreadsheet = next((file for file in files if file["name"] == table_name), None)
 

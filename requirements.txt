@@ -7,4 +7,5 @@ python-dotenv==1.2.1
 gspread==6.2.1
 google-auth==2.63.4
 dbt-databricks==1.13.1
-# dbt-snowflake==1.12.6
+apache-airflow-providers-databricks==7.26.0
+# apache-airflow-providers-databricks
