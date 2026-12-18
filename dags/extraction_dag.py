@@ -1,11 +1,11 @@
 
 
 from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.python import PythonOperator
 from airflow.providers.databricks.operators.databricks import (
     DatabricksRunNowOperator
 )
-
+from airflow.sdk import Variable
 
 from datetime import datetime
 
@@ -14,6 +14,8 @@ from extract import (
     events_extraction,
     postgres_extraction
 )
+
+POSTGRES_INGESTION_JOB_ID = Variable.get("POSTGRES_INGESTION_JOB_ID")
 
 with DAG(
     dag_id="cdebite_data_pipeline",
@@ -27,7 +29,6 @@ with DAG(
         task_id="postgres_extraction",
         python_callable=postgres_extraction,
     )
-
     
     events_extract = PythonOperator(
         task_id="events_extraction",
@@ -42,19 +43,19 @@ with DAG(
     postgres_ingestion = DatabricksRunNowOperator(
         task_id="postgres_ingestion",
         databricks_conn_id="databricks_default",
-        job_id=--63291337030503,
+        job_id="{{ var.value.POSTGRES_INGESTION_JOB_ID }}",
     )
 
     events_ingestion = DatabricksRunNowOperator(
         task_id="events_ingestion",
         databricks_conn_id="databricks_default",
-        job_id=YOUR_DATABRICKS_JOB_ID,
+        job_id="{{ var.value.EVENTS_INGESTION_JOB_ID }}",
     )
 
     spreadsheets_ingestion = DatabricksRunNowOperator(
             task_id="spreadsheets_ingestion",
             databricks_conn_id="databricks_default",
-            job_id=--63291337030503,
+            job_id="{{ var.value.SPREADSHEETS_INGESTION_JOB_ID }}",
         )
 
     # Run tasks sequentially

@@ -2,30 +2,36 @@
 # -------------------------
 # Imports: Standard Library
 # -------------------------
-import boto3
+import logging
 import io
 import os
-from dotenv import load_dotenv
+# from dotenv import load_dotenv
 from collections import defaultdict
 from pathlib import PurePosixPath
 import re  
-from services.postgres_connector import get_logger
+from airflow.sdk import Variable
+from include.postgres_connector import get_logger
+from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
-logger = get_logger("postgres_extraction")
-load_dotenv()
+logger = logging.getLogger(__name__)
 
-
+# load_dotenv()
+region = Variable.get("REGION")
 # ------------------------------------------------------------------
 #Postgres Extract Function: Logger
 # ------------------------------------------------------------------
 def get_s3_client():
-    region = os.getenv("REGION")
-    profile_name=os.getenv("AWS_PROFILE")
-    session = boto3.Session(
-        profile_name=profile_name
+    # region = os.getenv("REGION")
+    # profile_name=os.getenv("AWS_PROFILE")
+    logger.info("Initializing cdebite-platform AWS connection")
+    hook = AwsBaseHook(
+            aws_conn_id="cdebite-aws",
+            client_type="s3",
+            region_name=region
         )
-    return session.client('s3', region_name=region)
-
+    logger.info("AWS hook initialized")
+    session = hook.get_conn()
+    return session 
 
 def list_parquet_files(s3_client, bucket, prefix):
     paginator = s3_client.get_paginator("list_objects_v2")
