@@ -20,3 +20,18 @@ sources:
 config:
   enabled: true
   event_time: load_time
+
+
+# all tables
+# users
+# restaurants
+# orders
+# order_items
+# payments
+# couriers
+# app_events
+# driver_gps_pings
+# marketing_campaigns_promos
+# support_refunds_disputes
+# courier_shifts_incentives
+# restuarant_commission_contracts
