@@ -4,24 +4,24 @@
 # -------------------------
 import logging
 import io
-import os
-# from dotenv import load_dotenv
 from collections import defaultdict
 from pathlib import PurePosixPath
 import re  
+
+# -------------------------
+# Imports: Airflow
+# -------------------------
 from airflow.sdk import Variable
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
+
 logger = logging.getLogger(__name__)
 
-# load_dotenv()
 region = Variable.get("REGION")
 # ------------------------------------------------------------------
 #Postgres Extract Function: Logger
 # ------------------------------------------------------------------
 def get_s3_client():
-    # region = os.getenv("REGION")
-    # profile_name=os.getenv("AWS_PROFILE")
     logger.info("Initializing cdebite-platform AWS connection")
     hook = AwsBaseHook(
             aws_conn_id="cdebite-aws",
@@ -47,22 +47,7 @@ def read_parquet_file(s3_client, bucket, key):
         Bucket=bucket,
         Key=key
     )
-
     return io.BytesIO(response["Body"].read())
-
-
-def copy_s3_file(s3_client, source_bucket, source_key,
-                 destination_bucket, destination_key):
-
-    s3_client.copy_object(
-        CopySource={
-            "Bucket": source_bucket,
-            "Key": source_key
-        },
-        Bucket=destination_bucket,
-        Key=destination_key
-    )
-
 
 def extract_partition_metadata(source_key):
     path = PurePosixPath(source_key)

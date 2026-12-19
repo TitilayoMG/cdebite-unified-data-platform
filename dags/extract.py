@@ -8,11 +8,12 @@ from pathlib import Path
 from datetime import datetime, timezone
 import pandas as pd
 import logging
-import io
 import gspread
+
+# -------------------------
+# Imports: Airflow
+# -------------------------
 from airflow.sdk import Variable
-
-
 
 # -------------------------
 # Custom imports
@@ -44,10 +45,6 @@ logger = logging.getLogger(__name__)
 # -------------------------
 # VARIABLES
 # -------------------------
-# DESTINATION_BUCKET = os.getenv("DESTINATION_BUCKET")
-# DESTINATION_PREFIX = os.getenv("DESTINATION_PREFIX")
-# SOURCE_BUCKET = os.getenv("SOURCE_BUCKET")
-
 DESTINATION_BUCKET = Variable.get("DESTINATION_BUCKET")
 DESTINATION_PREFIX = Variable.get("DESTINATION_PREFIX")
 SOURCE_BUCKET = Variable.get("SOURCE_BUCKET")
@@ -62,7 +59,6 @@ def postgres_extraction():
     logger.info("STARTING POSTGRESQL EXTRACTION")
 
     connection = None
-    table = "unknown"
     metrics = []
 
     try:
@@ -85,10 +81,7 @@ def postgres_extraction():
 
             try:
                 logger.info("Processing table: %s", table)
-
-                # Get column names from config
                 columns = table_config["columns"]
-                # columns = list(table_config["columns"].keys())
 
                 # Extract records using configured columns
                 rows = extract_table(connection, table, schema, columns)
@@ -111,13 +104,7 @@ def postgres_extraction():
                 logger.info("Uploaded %s rows to S3: %s", row_count, s3_key)
 
                 # Collect metrics
-                table_metrics = create_table_metrics(
-                    table_name=table,
-                    row_count=row_count,
-                    columns=columns,
-                    duration=duration,
-                    file_size=file_size
-                )
+                table_metrics = create_table_metrics(table, row_count, columns, duration, file_size)
                 metrics.append(table_metrics)
                 with connection.cursor() as cursor:
                     cursor.execute("RELEASE SAVEPOINT table_extract")
@@ -182,6 +169,7 @@ def postgres_extraction():
 
 
 
+
 # ------------------------------------------------------------------
 # DATA SOURCE:  s3 Extract
 # ------------------------------------------------------------------
@@ -217,7 +205,6 @@ def events_extraction():
                 source_key = file_info["source_key"]
 
                 load_datetime = datetime.now(timezone.utc)
-                # load_timestamp = load_datetime.strftime("%Y%m%dT%H%M%S%fZ")[:-4] + "Z"
                 load_timestamp = (
                     f"{load_datetime.strftime('%Y%m%dT%H%M%S%fZ')}"
                     f"_file_{file_number:02d}"
