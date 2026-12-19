@@ -50,8 +50,8 @@ models:
 
       - name: ingested_at
         description: Timestamp when the event entered the ingestion pipeline.
-        # data_tests:
-        #   - not_null
+        data_tests:
+          - not_null
 
       - name: device_platform
         description: Platform used to generate the event.
