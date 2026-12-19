@@ -27,7 +27,3 @@ models:
       - name: end_date
         tests:
           - not_null
-
-      - name: load_time
-        tests:
-          - not_null

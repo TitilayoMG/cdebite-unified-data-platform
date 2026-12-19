@@ -60,11 +60,20 @@ with DAG(
             job_id="{{ var.value.SPREADSHEETS_INGESTION_JOB_ID }}",
         )
 
+    # dbt_build = BashOperator(
+    #     task_id="dbt_build",
+    #     bash_command="""
+    #         cd /opt/airflow/dbt/cdebite_dbt &&
+    #         dbt build
+    #     """,
+    # )
+
     dbt_build = BashOperator(
         task_id="dbt_build",
         bash_command="""
-            cd /opt/airflow/dbt/cdebite_dbt &&
-            dbt build
+            set -o pipefail
+            cd /opt/airflow/dbt/cdebite_dbt
+            dbt build --debug 2>&1 | tee /tmp/dbt_build.log
         """,
     )
 

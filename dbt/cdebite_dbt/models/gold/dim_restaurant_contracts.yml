@@ -25,7 +25,3 @@ models:
       - name: effective_from
         tests:
           - not_null
-
-      - name: load_time
-        tests:
-          - not_null

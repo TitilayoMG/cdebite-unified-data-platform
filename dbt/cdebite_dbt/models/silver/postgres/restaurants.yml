@@ -74,7 +74,7 @@ models:
           - not_null
 
 
-    data_test:
+    data_tests:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "latitude >= -90 AND latitude <= 90"

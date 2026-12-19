@@ -13,7 +13,7 @@ WITH source AS (
 
 cleaned AS (
 
-    SELECT DISTINCT
+    SELECT 
         -- Identifiers
         CAST(ping_id AS STRING) AS ping_id,
         CAST(courier_id AS STRING) AS courier_id,
@@ -34,11 +34,17 @@ cleaned AS (
 
         -- Courier information
         LOWER(TRIM(courier_status)) AS courier_status,
-        CAST(battery_pct AS INT) AS battery_pct
+        CAST(battery_pct AS INT) AS battery_pct,
+
+        ROW_NUMBER() OVER (
+            PARTITION BY ping_id
+            ORDER BY received_at DESC
+        ) AS row_num
 
     FROM source
 
 )
 
-SELECT *
+SELECT * EXCEPT (row_num)
 FROM cleaned
+where row_num = 1

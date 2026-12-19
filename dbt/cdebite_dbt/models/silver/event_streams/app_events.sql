@@ -27,7 +27,7 @@ cleaned AS (
         CAST(event_timestamp AS TIMESTAMP) AS event_timestamp,
 
         -- Ingestion information
-        -- CAST(ingested_at AS TIMESTAMP) AS ingested_at,
+        CAST(ingested_at AS TIMESTAMP) AS ingested_at,
         -- CAST(load_time AS TIMESTAMP) AS load_time,
 
         -- Application information
