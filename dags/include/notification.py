@@ -1,5 +1,3 @@
-
-
 from airflow.utils.email import send_email
 from datetime import datetime
 
@@ -22,18 +20,14 @@ def send_alert(context, status):
     <p><b>DAG:</b> {dag_id}</p>
     <p><b>Task:</b> {task_id}</p>
     <p><b>Execution Date:</b> {execution_date}</p>
-    <p><b>Run ID:</b> {context.get('run_id')}</p>
+    <p><b>Run ID:</b> {context.get("run_id")}</p>
     <p><b>Try Number:</b> {task_instance.try_number}</p>
     <p><b>Log URL:</b> <a href="{log_url}">View Task Logs</a></p>
 
     <p><b>Timestamp:</b> {datetime.now()}</p>
     """
 
-    send_email(
-        to=EMAIL_TO,
-        subject=subject,
-        html_content=html_content
-    )
+    send_email(to=EMAIL_TO, subject=subject, html_content=html_content)
 
 
 def on_success_callback(context):

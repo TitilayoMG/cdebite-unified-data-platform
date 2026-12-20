@@ -1,5 +1,3 @@
-
-
 {{ config(
     materialized='table',
     schema='silver'
@@ -28,8 +26,8 @@ cleaned AS (
         CAST(shift_end_ts AS TIMESTAMP) AS shift_end_ts,
 
         -- Compensation
-        CAST(base_hourly_rate AS DECIMAL(10,2)) AS base_hourly_rate,
-        CAST(peak_bonus_per_order AS DECIMAL(10,2)) AS peak_bonus_per_order
+        CAST(base_hourly_rate AS DECIMAL(10, 2)) AS base_hourly_rate,
+        CAST(peak_bonus_per_order AS DECIMAL(10, 2)) AS peak_bonus_per_order
 
     FROM source
 

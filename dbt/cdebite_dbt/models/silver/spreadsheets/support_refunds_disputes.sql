@@ -1,5 +1,3 @@
-
-
 {{ config(
     materialized='table',
     schema='silver'
@@ -18,7 +16,7 @@ cleaned AS (
         TRIM(ticket_id) AS ticket_id,
         LOWER(TRIM(order_id)) AS order_id,
         LOWER(TRIM(reason)) AS reason,
-        CAST(refund_amount AS DECIMAL(12,2)) AS refund_amount,
+        CAST(refund_amount AS DECIMAL(12, 2)) AS refund_amount,
         LOWER(TRIM(status)) AS status,
         CAST(created_at AS TIMESTAMP) AS created_at
 

@@ -1,4 +1,3 @@
-
 {{
     config(
         materialized='incremental',
@@ -12,8 +11,8 @@ SELECT *
 FROM {{ ref('orders') }}
 
 {% if is_incremental() %}
-WHERE updated_at >= (
-    SELECT MAX(updated_at) - INTERVAL 1 DAY
-    FROM {{ this }}
-)
+    WHERE updated_at >= (
+        SELECT MAX(updated_at) - INTERVAL 1 DAY
+        FROM {{ this }}
+    )
 {% endif %}

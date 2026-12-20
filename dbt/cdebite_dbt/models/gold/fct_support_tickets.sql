@@ -1,4 +1,3 @@
-
 {{
     config(
         materialized='incremental',
@@ -12,8 +11,8 @@ SELECT *
 FROM {{ ref('support_refunds_disputes') }}
 
 {% if is_incremental() %}
-WHERE created_at >= (
-    SELECT MAX(created_at) - INTERVAL 1 DAY
-    FROM {{ this }}
-)
+    WHERE created_at >= (
+        SELECT MAX(created_at) - INTERVAL 1 DAY
+        FROM {{ this }}
+    )
 {% endif %}
