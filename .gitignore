@@ -7,5 +7,10 @@
 .venv/
 data/
 logs/
-
 credentials/
+
+# Ruff cache
+*.ruff_cache*
+
+# SQLFluff cache
+*.sqlfluffcache*

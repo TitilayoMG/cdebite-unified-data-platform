@@ -1,0 +1,11 @@
+
+-r requirements.txt
+
+# Python linting
+ruff==0.15.1
+
+# SQL linting
+sqlfluff==4.6.1
+sqlfluff-templater-dbt==4.6.1
+
+# pip install sqlfluff==4.6.1 sqlfluff-templater-dbt==4.6.1

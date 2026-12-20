@@ -1,5 +1,3 @@
-
-
 {{ config(
     materialized='table',
     schema='silver'
@@ -38,8 +36,8 @@ cleaned AS (
 
         -- Event metadata
         -- event_properties,
-        CAST(GET_JSON_OBJECT(event_properties, '$.cart_value')AS DECIMAL(10,2)) AS cart_value,
-        CAST(GET_JSON_OBJECT(event_properties, '$.item_count')AS INT) AS item_count
+        CAST(GET_JSON_OBJECT(event_properties, '$.cart_value') AS DECIMAL(10, 2)) AS cart_value,
+        CAST(GET_JSON_OBJECT(event_properties, '$.item_count') AS INT) AS item_count
 
     FROM source
 

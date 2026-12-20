@@ -1,4 +1,3 @@
-
 # -------------------------
 # Imports: Standard Library
 # -------------------------
@@ -7,7 +6,6 @@ import json
 import io
 import psycopg2
 from datetime import datetime, timezone
-import json
 
 # -------------------------
 # Imports: Airflow
@@ -26,15 +24,12 @@ parameter_name = Variable.get("DB_SSM_PARAMETER")
 # -------------------------
 logger = logging.getLogger(__name__)
 
+
 # ------------------------------------------------------------------
 # GET SSM CREDENTIALS
 # ------------------------------------------------------------------
 def get_ssm_credentials():
-    hook = AwsBaseHook(
-        aws_conn_id="cdebite-aws",
-        client_type="ssm",
-        region_name=region
-    )
+    hook = AwsBaseHook(aws_conn_id="cdebite-aws", client_type="ssm", region_name=region)
     ssm = hook.get_conn()
 
     response = ssm.get_parameter(Name=parameter_name, WithDecryption=True)
@@ -42,6 +37,7 @@ def get_ssm_credentials():
 
     logger.info("Successfully retrieved PostgreSQL credentials")
     return credentials
+
 
 # ------------------------------------------------------------------
 # GET POSTGRES CONNECTION
@@ -55,7 +51,7 @@ def get_postgres_connection(credentials):
         user=credentials["username"],
         password=credentials["password"],
         sslmode=credentials.get("sslmode", "require"),
-        connect_timeout=30
+        connect_timeout=30,
     )
     logger.info("PostgreSQL connection established successfully")
     return connection
@@ -66,9 +62,7 @@ def get_postgres_connection(credentials):
 # ------------------------------------------------------------------
 def upload_to_s3(df, source, table, bucket, load_timestamp):
     hook = AwsBaseHook(
-        aws_conn_id="personal_unified-platform",
-        client_type="s3",
-        region_name=region
+        aws_conn_id="personal_unified-platform", client_type="s3", region_name=region
     )
     s3_client = hook.get_conn()
     parquet_buffer = io.BytesIO()
@@ -77,13 +71,11 @@ def upload_to_s3(df, source, table, bucket, load_timestamp):
     file_size = parquet_buffer.getbuffer().nbytes
 
     s3_key = f"raw/{source}/{table}/{table}_{load_timestamp}.parquet"
-    s3_client.put_object(
-        Bucket=bucket,
-        Key=s3_key,
-        Body=parquet_buffer.getvalue()
-    )
+    s3_client.put_object(Bucket=bucket, Key=s3_key, Body=parquet_buffer.getvalue())
 
     return s3_key, file_size
+
+
 # ------------------------------------------------------------------
 # EXTRACT TABLE
 # ------------------------------------------------------------------
@@ -102,6 +94,7 @@ def extract_table(connection, table, schema, columns, batch_size=5000):
 
     return rows
 
+
 # ------------------------------------------------------------------
 # CREATE TABLE METRICS
 # ------------------------------------------------------------------
@@ -113,12 +106,7 @@ def create_table_metrics(table_name, row_count, columns, duration, file_size):
         "column_count": len(columns),
         "columns": columns,
         "duration_seconds": round(duration, 3),
-        "rows_per_second": round(
-            row_count / duration, 2
-        ) if duration > 0 else 0,
+        "rows_per_second": round(row_count / duration, 2) if duration > 0 else 0,
         "file_size_bytes": file_size,
-        "ingestion_timestamp": datetime.now(
-            timezone.utc
-        ).isoformat()
+        "ingestion_timestamp": datetime.now(timezone.utc).isoformat(),
     }
-

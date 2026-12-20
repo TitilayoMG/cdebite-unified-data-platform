@@ -1,4 +1,3 @@
-
 {{ config(
     materialized='table',
     schema='silver'
@@ -18,8 +17,8 @@ cleaned AS (
         TRIM(campaign_name) AS campaign_name,
         LOWER(TRIM(promo_code)) AS promo_code,
         LOWER(TRIM(discount_type)) AS discount_type,
-        CAST(discount_value AS DECIMAL(10,2)) AS discount_value,
-        CAST(min_order_subtotal AS DECIMAL(10,2)) AS min_order_subtotal,
+        CAST(discount_value AS DECIMAL(10, 2)) AS discount_value,
+        CAST(min_order_subtotal AS DECIMAL(10, 2)) AS min_order_subtotal,
         CAST(start_date AS DATE) AS start_date,
         CAST(end_date AS DATE) AS end_date,
 
@@ -27,7 +26,6 @@ cleaned AS (
             WHEN UPPER(TRIM(target_city)) = 'ALL' THEN 'ALL'
             ELSE INITCAP(TRIM(target_city))
         END AS target_city
-
 
     FROM source
 

@@ -1,5 +1,3 @@
-
-
 {{
     config(
         materialized='incremental',
@@ -13,8 +11,8 @@ SELECT *
 FROM {{ ref('app_events') }}
 
 {% if is_incremental() %}
-WHERE ingested_at >= (
-    SELECT MAX(ingested_at) - INTERVAL 1 DAY
-    FROM {{ this }}
-)
+    WHERE ingested_at >= (
+        SELECT MAX(ingested_at) - INTERVAL 1 DAY
+        FROM {{ this }}
+    )
 {% endif %}
