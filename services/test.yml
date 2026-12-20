@@ -1,25 +1,4 @@
-version: 2
 
-sources:
-  - name: bronze
-    catalog: cdebite
-    schema: bronze
-    description: Raw data ingested from multiple sources.
-
-    config:
-      enabled: true
-      meta:
-        owner: "@madina"
-
-    tables:
-      - name: users
-        description: User data ingested from PostgreSQL.
-        config:
-          enabled: true
-
-config:
-  enabled: true
-  event_time: load_time
 
 
 # all tables
@@ -108,30 +87,79 @@ jobs:
 
 
 
+- name: Login to Docker Hub
+  uses: docker/login-action@v3
+  with:
+    username: ${{ secrets.DOCKERHUB_USERNAME }}
+    password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+- name: Build and Push Docker Image
+  uses: docker/build-push-action@v6
+  with:
+    context: .
+    push: true
+    tags: |
+      ${{ secrets.DOCKERHUB_USERNAME }}/cdebite-airflow:latest
+      ${{ secrets.DOCKERHUB_USERNAME }}/cdebite-airflow:${{ github.sha }}
 
 
 
 
 
-      - name: Check Python formatting
-        run: ruff format --check .
 
-      - name: Lint Python code
-        run: ruff check .
 
-      - name: Run Python tests
-        run: pytest -v
 
-      - name: Run Python security checks
-        run: bandit -r include/ dags/
 
-      - name: Check dependency vulnerabilities
-        run: pip-audit -r requirements.txt
+name: CD - Build and Push Docker Image
 
-      - name: Compile dbt models
-        working-directory: dbt/cdebite_dbt
-        run: dbt compile
+on:
+  push:
+    branches:
+      - main
 
-      - name: Run dbt data tests
-        working-directory: dbt/cdebite_dbt
-        run: dbt test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+permissions:
+  # This deliberately not giving the workflow permission to modify your repository.
+  contents: read
+  actions: read
+
+jobs:
+  build-and-push:
+    name: Build and Push Airflow Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract Docker Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/cdebite-airflow
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
