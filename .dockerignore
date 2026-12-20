@@ -3,3 +3,18 @@
 __pycache__
 .git
 .env_file
+
+
+*.pem
+*__pycache__*
+*.pyc
+
+data/
+logs/
+credentials/
+
+# Ruff cache
+*.ruff_cache*
+
+# SQLFluff cache
+*.sqlfluffcache*
