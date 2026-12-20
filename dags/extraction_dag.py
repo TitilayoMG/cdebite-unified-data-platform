@@ -12,7 +12,7 @@ from airflow.providers.databricks.operators.databricks import (
 # -------------------------
 # Imports: Standard Library
 # -------------------------
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # -------------------------
 # Custom imports
@@ -22,16 +22,34 @@ from extract import (
     events_extraction,
     postgres_extraction
 )
+from include.notification import on_failure_callback, on_retry_callback, on_success_callback
+
+# -------------------------
+# Default args for DAG
+# -------------------------
+default_args = {
+    "owner": "madina",
+    "depends_on_past": False,
+    "email": ["modinatdataengineer@gmail.com", "tee.data.entry.001@gmail.com"],
+    "email_on_failure": True,
+    "email_on_retry": True,
+    "on_success_callback":on_success_callback,
+    "on_failure_callback":on_failure_callback,
+    "on_retry_callback":on_retry_callback,
+    "retries": 2,
+    "retry_delay": timedelta(seconds=45),
+}
 
 # -------------------------
 # DAG definition
 # -------------------------    
 with DAG(
     dag_id="cdebite_data_pipeline",
-    start_date=datetime(2026, 12, 1),
-    schedule=None,
+    start_date=datetime(2026, 12, 19),
+    schedule="@daily",
     max_active_tasks=5,
     catchup=False,
+    default_args=default_args,
     tags=["cdebite", "unified_platform"],
 ) as dag:
 
