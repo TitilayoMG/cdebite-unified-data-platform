@@ -1,0 +1,66 @@
+
+
+version: 2
+models:
+  - name: int_delivery_performance
+    description: >
+      Order-grain intermediate dataset combining cleaned orders, restaurants,
+      couriers, courier shifts and driver GPS pings. Multi-row entities are
+      reduced to one row per order; GPS pings are aggregated after matching
+      both order and courier IDs within the known order lifecycle.
+    columns:
+      - name: order_id
+        description: Unique order identifier; intermediate grain.
+        data_tests: [not_null, unique]
+      - name: user_id
+        description: Customer/user identifier.
+      - name: restaurant_id
+        description: Restaurant identifier.
+      - name: courier_id
+        description: Assigned courier identifier.
+      - name: order_status
+        description: Normalized order status.
+      - name: placed_at
+        description: Order placement time.
+      - name: preparing_at
+        description: Order preparation status time.
+      - name: picked_up_at
+        description: Courier pickup time.
+      - name: delivered_at
+        description: Delivery completion time.
+      - name: cancelled_at
+        description: Cancellation time, when applicable.
+      - name: restaurant_latitude
+        description: Latitude of restaurant location.
+      - name: restaurant_longitude
+        description: Longitude of restaurant location.
+      - name: delivery_latitude
+        description: Customer delivery location latitude.
+      - name: delivery_longitude
+        description: Customer delivery location longitude.
+      - name: avg_prep_time_mins
+        description: Restaurant reference preparation estimate, not actual order prep time.
+      - name: courier_city
+        description: Courier's registered city.
+      - name: courier_vehicle_type
+        description: Vehicle type recorded for the courier.
+      - name: shift_id
+        description: Shift overlapping pickup time, or placement if no pickup time.
+      - name: shift_start_ts
+        description: Matched courier shift start time.
+      - name: shift_end_ts
+        description: Matched courier shift end time.
+      - name: gps_ping_count
+        description: Number of matched GPS pings per order, zero if none.
+      - name: first_gps_ping_at
+        description: First included GPS ping timestamp.
+      - name: last_gps_ping_at
+        description: Last included GPS ping timestamp.
+      - name: avg_reported_gps_speed_kmh
+        description: Mean of reported GPS speed values, not trip average or route speed.
+      - name: max_reported_gps_speed_kmh
+        description: Maximum reported GPS speed value.
+      - name: avg_gps_accuracy_m
+        description: Mean reported GPS horizontal accuracy in meters.
+      - name: gps_speed_sample_count
+        description: Number of matched pings with a non-null speed.

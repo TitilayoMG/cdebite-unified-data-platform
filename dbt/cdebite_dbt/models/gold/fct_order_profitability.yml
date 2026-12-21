@@ -1,0 +1,126 @@
+
+
+version: 2
+
+models:
+  - name: fct_order_profitability
+    description: >
+      Order-grain Gold profitability fact derived from int_order_profitability.
+      Reports estimated platform contribution before courier hourly/base pay,
+      payment processing fees, taxes, restaurant onboarding costs and overhead.
+      This is NOT fully allocated net profit. Commission basis, who funds discounts
+      and refunds, payment/refund statuses, and currency alignment need validation.
+      Statuses such as cancelled/pending remain in this fact; filter as necessary.
+    columns:
+      - name: order_id
+        description: One row per order.
+        data_tests:
+          - unique
+          - not_null
+      - name: order_date
+        description: Calendar date of order placement.
+
+      - name: placed_at
+        description: Timestamp of order placement.
+
+      - name: delivered_at
+        description: Timestamp of delivery, if applicable.
+
+      - name: order_status
+        description: Source order status; includes non-delivered orders.
+
+      - name: is_delivered
+        description: 1 if delivered_at is present, else 0.
+
+      - name: user_id
+        description: Customer/user identifier.
+
+      - name: restaurant_id
+        description: Restaurant identifier.
+
+      - name: restaurant_name
+        description: Restaurant display name.
+
+      - name: restaurant_city
+        description: Restaurant city.
+
+      - name: courier_id
+        description: Assigned courier identifier.
+
+      - name: subtotal_amount
+        description: Food/order subtotal used as the assumed commission base.
+
+      - name: delivery_fee
+        description: Customer delivery fee, assumed retained by the platform.
+
+      - name: discount_amount
+        description: Order discount, assumed funded entirely by the platform.
+
+      - name: total_amount
+        description: Original order total, not interchangeable with platform revenue.
+
+      - name: successful_payment_amount
+        description: Sum of payments marked successful in the intermediate model.
+
+      - name: successful_payment_count
+        description: Number of successful payment records.
+
+      - name: payment_attempt_count
+        description: Number of payment records for this order.
+
+      - name: payment_currency
+        description: Currency label from payments; do not compare across currencies.
+
+      - name: payment_currency_count
+        description: Number of distinct payment currencies.
+
+      - name: has_mixed_payment_currencies
+        description: 1 when payments for an order use multiple currencies.
+
+      - name: support_ticket_count
+        description: Number of support/refund/dispute tickets for the order.
+
+      - name: finalized_refund_cost
+        description: Sum of finalized refunds, assumed borne by the platform.
+
+      - name: contract_id
+        description: Effective restaurant contract identifier, if matched.
+
+      - name: commission_pct
+        description: Restaurant commission expressed in percent units, such as 15 for 15%.
+
+      - name: has_matching_contract
+        description: 1 if an effective restaurant commission contract was found.
+
+      - name: restaurant_commission_amount
+        description: subtotal_amount times commission_pct divided by 100; null if unavailable.
+
+      - name: shift_id
+        description: Matching courier shift identifier, if found.
+
+      - name: has_matching_courier_shift
+        description: 1 if a courier shift was matched.
+
+      - name: base_hourly_rate
+        description: Shift hourly pay rate; NOT allocated to an individual order.
+
+      - name: peak_bonus_per_order
+        description: Peak order bonus associated with the matching shift.
+
+      - name: courier_peak_bonus_cost
+        description: Peak bonus for delivered orders with a shift; null if courier shift missing.
+
+      - name: gross_platform_revenue
+        description: restaurant_commission_amount plus customer delivery_fee.
+
+      - name: platform_discount_cost
+        description: Discount value assumed to be paid by the platform.
+
+      - name: net_platform_revenue
+        description: Gross platform revenue minus platform discount and finalized refunds.
+
+      - name: contribution_profit_before_base_courier_pay
+        description: >
+          Net platform revenue minus matched courier peak bonus. Excludes courier
+          hourly wage allocations, payment fees, taxes and other operating costs;
+          null where certain essential cost inputs are missing.

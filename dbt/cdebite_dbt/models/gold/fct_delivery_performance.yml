@@ -1,0 +1,86 @@
+
+version: 2
+models:
+  - name: fct_delivery_performance
+    description: >
+      One row per order with measured lifecycle durations, matched courier-shift
+      indicators and order-level GPS coverage. Derived durations are null if
+      endpoints are missing or reversed. Restaurant-to-customer distance is a
+      straight-line estimate, NOT a route length. No on-time/SLA metric exists
+      because the supplied sources have no promised-delivery deadline.
+    columns:
+      - name: order_id
+        description: One row per order.
+        data_tests: [not_null, unique]
+      - name: order_date
+        description: Date when the order was placed.
+      - name: user_id
+        description: Customer/user identifier.
+      - name: restaurant_id
+        description: Restaurant identifier.
+      - name: restaurant_name
+        description: Restaurant name.
+      - name: restaurant_city
+        description: Restaurant city.
+      - name: courier_id
+        description: Assigned courier identifier.
+      - name: courier_city
+        description: Courier registered city.
+      - name: courier_vehicle_type
+        description: Courier vehicle category.
+      - name: shift_id
+        description: Matched shift identifier, if any.
+      - name: order_status
+        description: Normalized source order status.
+      - name: placed_at
+        description: Order placement timestamp.
+      - name: preparing_at
+        description: Order preparation status timestamp.
+      - name: picked_up_at
+        description: Pickup timestamp.
+      - name: delivered_at
+        description: Delivery completion timestamp.
+      - name: cancelled_at
+        description: Cancellation timestamp.
+      - name: avg_prep_time_mins
+        description: Reference prep-time estimate, not a measured duration.
+      - name: gps_ping_count
+        description: Number of matched GPS pings in the order lifecycle.
+      - name: gps_speed_sample_count
+        description: Number of GPS pings with reported speed.
+      - name: first_gps_ping_at
+        description: Earliest matched GPS ping timestamp.
+      - name: last_gps_ping_at
+        description: Latest matched GPS ping timestamp.
+      - name: avg_reported_gps_speed_kmh
+        description: Average of GPS-reported instantaneous speeds.
+      - name: max_reported_gps_speed_kmh
+        description: Maximum GPS-reported speed.
+      - name: avg_gps_accuracy_m
+        description: Average GPS-reported accuracy in meters.
+      - name: is_delivered
+        description: 1 if delivered_at is present.
+      - name: is_cancelled
+        description: 1 if cancelled_at is present.
+      - name: has_matching_shift
+        description: 1 if the order matched a courier shift.
+      - name: has_gps_tracking
+        description: 1 if at least one GPS ping was matched.
+      - name: time_to_preparing_minutes
+        description: Elapsed minutes from placement to preparing status.
+      - name: preparing_to_pickup_minutes
+        description: Elapsed minutes from preparing status to pickup.
+      - name: order_to_pickup_minutes
+        description: Elapsed minutes from order placement to pickup.
+      - name: pickup_to_delivery_minutes
+        description: Elapsed minutes from pickup to delivery.
+      - name: order_to_delivery_minutes
+        description: Elapsed minutes from placement to delivery.
+      - name: time_to_cancellation_minutes
+        description: Elapsed minutes from placement to cancellation.
+      - name: gps_tracking_span_minutes
+        description: Elapsed minutes between first and last matched GPS pings.
+      - name: restaurant_to_customer_air_km
+        description: Haversine straight-line restaurant-to-dropoff distance in km; not route distance.
+      - name: has_invalid_timestamps
+        description: 1 if selected order lifecycle timestamps are chronologically inconsistent.
