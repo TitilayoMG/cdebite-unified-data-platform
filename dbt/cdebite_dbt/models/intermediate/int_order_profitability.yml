@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: int_order_profitability
+    description: >
+      Order-grain intermediate finance table combining Silver orders, payments,
+      restaurants, commission contracts, support refunds, and courier shifts.
+      Multi-row inputs are collapsed to one row per order before joining;
+      financial profit calculations belong in the downstream Gold fact model.
+    columns:
+      - name: order_id
+        description: Unique order identifier; one row per order.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: user_id
+        description: Ordering user identifier.
+
+      - name: restaurant_id
+        description: Restaurant that received the order.
+
+      - name: courier_id
+        description: Courier assigned to the order.
+
+      - name: order_status
+        description: Cleaned order status.
+
+      - name: placed_at
+        description: Order placement timestamp used for contract matching.
+
+      - name: subtotal_amount
+        description: Order subtotal before fees and discounts.
+
+      - name: delivery_fee
+        description: Customer delivery fee.
+
+      - name: discount_amount
+        description: Order discount amount.
+
+      - name: total_amount
+        description: Cleaned order total amount.
+
+      - name: restaurant_name
+        description: Name from the most recently updated restaurant record.
+
+      - name: restaurant_city
+        description: Restaurant city.
+
+      - name: payment_attempt_count
+        description: Number of payment rows for this order.
+
+      - name: successful_payment_count
+        description: Number of payment rows with configured success statuses.
+      
+      - name: successful_payment_amount
+        description: Sum of amounts from configured successful payments; check currency before use.
+
+      - name: payment_currency_count
+        description: Number of distinct payment currencies; values above one require review.
+
+      - name: refunded_amount
+        description: Sum of refund amounts on tickets with configured finalized statuses.
+
+      - name: support_ticket_count
+        description: Number of support/refund/dispute tickets for this order.
+
+      - name: finalized_refund_ticket_count
+        description: Count of tickets with configured finalized refund statuses.
+
+      - name: contract_id
+        description: Matching restaurant contract effective when the order was placed.
+
+      - name: commission_pct
+        description: Contract commission rate as stored in Silver; verify percent scale before calculation.
+
+      - name: onboarding_fee
+        description: Contract-level onboarding fee, not an order-level cost.
+
+      - name: shift_id
+        description: Matching courier shift at pickup time, or order placement if pickup is missing.
+
+      - name: base_hourly_rate
+        description: Courier shift hourly rate; not an allocated cost per order.
+
+      - name: peak_bonus_per_order
+        description: Courier shift bonus rate applicable to the matching shift, if any.
