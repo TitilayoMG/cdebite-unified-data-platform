@@ -56,49 +56,25 @@ Build a unified platform that:
 
 ## 2. Architecture
 
-```mermaid
-flowchart LR
-    subgraph Sources
-        PG[(Supabase PostgreSQL<br/>6 transactional tables)]
-        S3SRC[(Source S3 bucket<br/>App events and GPS pings<br/>partitioned Parquet)]
-        GS[Google Sheets<br/>4 operational trackers]
-    end
+Each source follows the same path: extract to S3, load to bronze with Databricks Auto Loader, model with dbt, then report.
 
-    SSM[AWS SSM<br/>Parameter Store]
-    SSM -. DB credentials .-> EXT
+```text
+SOURCES                EXTRACT         DATA LAKE (S3)             DATABRICKS         TRANSFORM           SERVE
+┌──────────────────┐   ┌───────────┐   ┌──────────────────────┐   ┌──────────────┐   ┌───────────────┐   ┌──────────┐
+│ PostgreSQL       │──▶│ Python    │──▶│ raw/postgres/        │──▶│ Auto Loader  │──▶│ dbt           │──▶│ Reports  │
+│ (Supabase)       │   │ extract   │   │ cdebite-unified-lake │   │ → bronze     │   │ silver → gold │   │ & BI     │
+└──────────────────┘   └───────────┘   └──────────────────────┘   └──────────────┘   └───────────────┘   └──────────┘
 
-    subgraph Airflow["Orchestration: Apache Airflow (Docker, CeleryExecutor)"]
-        EXT[Extract tasks<br/>Python]
-        ING[Ingestion tasks<br/>DatabricksRunNowOperator]
-        DBT[dbt build]
-        EXT --> ING --> DBT
-    end
+┌──────────────────┐   ┌───────────┐   ┌──────────────────────┐   ┌──────────────┐   ┌───────────────┐   ┌──────────┐
+│ S3 Parquet       │──▶│ Python    │──▶│ raw/events_streams/  │──▶│ Auto Loader  │──▶│ dbt           │──▶│ Reports  │
+│ (events, GPS)    │   │ extract   │   │ cdebite-unified-lake │   │ → bronze     │   │ silver → gold │   │ & BI     │
+└──────────────────┘   └───────────┘   └──────────────────────┘   └──────────────┘   └───────────────┘   └──────────┘
 
-    PG --> EXT
-    S3SRC --> EXT
-    GS --> EXT
-
-    subgraph Lake["AWS S3 Data Lake: cdebite-unified-lake (Terraform)"]
-        RAW[raw/postgres/<br/>raw/events_streams/<br/>raw/google_api/]
-    end
-
-    EXT --> RAW
-
-    subgraph DBX["Databricks (Unity Catalog: cdebite)"]
-        AL[Auto Loader<br/>cloudFiles + availableNow]
-        BR[(bronze)]
-        SV[(silver)]
-        GD[(gold)]
-        AL --> BR --> SV --> GD
-    end
-
-    RAW --> AL
-    ING -. triggers jobs .-> AL
-    DBT -. runs models .-> SV
-    GD --> BI[Dashboards and analytics]
+┌──────────────────┐   ┌───────────┐   ┌──────────────────────┐   ┌──────────────┐   ┌───────────────┐   ┌──────────┐
+│ Google Sheets    │──▶│ Python    │──▶│ raw/google_api/      │──▶│ Auto Loader  │──▶│ dbt           │──▶│ Reports  │
+│ (4 trackers)     │   │ extract   │   │ cdebite-unified-lake │   │ → bronze     │   │ silver → gold │   │ & BI     │
+└──────────────────┘   └───────────┘   └──────────────────────┘   └──────────────┘   └───────────────┘   └──────────┘
 ```
-
-**Flow in one line:** Sources → S3 raw landing zone → Databricks bronze (Auto Loader) → dbt silver and gold → analytics.
 
 Each source has its own extract task and its own Databricks ingestion job. The three branches run in parallel, and `dbt build` only starts after all three ingestion jobs succeed.
 
@@ -134,108 +110,67 @@ Each source has its own extract task and its own Databricks ingestion job. The t
 ---
 
 ## 5. Project Structure
-.
+
+```text
 cdebite-unified-platform/
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml                    # Lint Python and SQL on pull requests
-│       └── cd.yml
-├── config
-│   ├── airflow.cfg
-│   └── tables.json
-├── dags
-│   └── include
-│       ├── notification.py
-│       ├── postgres_connector.py
-│       └── s3_connector.py
-│   ├── extract.py
-│   ├── extraction_dag.py
-├── dbt
-│   └── cdebite_dbt
-│       ├── analyses
-│       ├── macros
-│       │   └── generate_schema_name.sql
-│       ├── models
-│       │   ├── gold
-│       │   │   ├── dim_couriers.sql
-│       │   │   ├── dim_couriers.yml
-│       │   │   ├── dim_marketing_campaigns.sql
-│       │   │   ├── dim_marketing_campaigns.yml
-│       │   │   ├── dim_restaurant_contracts.sql
-│       │   │   ├── dim_restaurant_contracts.yml
-│       │   │   ├── dim_restaurants.sql
-│       │   │   ├── dim_restaurants.yml
-│       │   │   ├── dim_users.sql
-│       │   │   ├── dim_users.yml
-│       │   │   ├── fct_app_events.sql
-│       │   │   ├── fct_app_events.yml
-│       │   │   ├── fct_courier_shifts.sql
-│       │   │   ├── fct_courier_shifts.yml
-│       │   │   ├── fct_driver_gps_pings.sql
-│       │   │   ├── fct_driver_gps_pings.yml
-│       │   │   ├── fct_order_items.sql
-│       │   │   ├── fct_order_items.yml
-│       │   │   ├── fct_orders.sql
-│       │   │   ├── fct_orders.yml
-│       │   │   ├── fct_payments.sql
-│       │   │   ├── fct_payments.yml
-│       │   │   ├── fct_support_tickets.sql
-│       │   │   └── fct_support_tickets.yml
-│       │   └── silver
-│       │       ├── event_streams
-│       │       │   ├── app_events.sql
-│       │       │   ├── app_events.yml
-│       │       │   ├── driver_gps_pings.sql
-│       │       │   ├── driver_gps_pings.yml
-│       │       │   └── sources.yml
-│       │       ├── postgres
-│       │       │   ├── couriers.sql
-│       │       │   ├── couriers.yml
-│       │       │   ├── order_items.sql
-│       │       │   ├── order_items.yml
-│       │       │   ├── orders.sql
-│       │       │   ├── orders.yml
-│       │       │   ├── payments.sql
-│       │       │   ├── payments.yml
-│       │       │   ├── restaurants.sql
-│       │       │   ├── restaurants.yml
-│       │       │   ├── sources.yml
-│       │       │   ├── users.sql
-│       │       │   └── users.yml
-│       │       └── spreadsheets
-│       │           ├── courier_shifts_incentives.sql
-│       │           ├── courier_shifts_incentives.yml
-│       │           ├── marketing_campaigns_promos.sql
-│       │           ├── marketing_campaigns_promos.yml
-│       │           ├── restaurant_commission_contracts.sql
-│       │           ├── restaurant_commission_contracts.yml
-│       │           ├── sources.yml
-│       │           ├── support_refunds_disputes.sql
-│       │           └── support_refunds_disputes.yml
-│       ├── package-lock.yml
-│       ├── packages.yml
-│       ├── seeds
-│       ├── snapshots
-│       └── tests
-│       ├── dbt_project.yml
-│       ├── README.md
-├── infrastructure
-│   └── terraform
-│       ├── backend.tf
-│       ├── data_lake.tf
-│       ├── databricks_storage_credentials.tf
-│       ├── external_loaction.tf
-│       ├── iampolicy.tf
-│       ├── iamrole.tf
-│       ├── providers.tf
-│       └── variables.tf
+│       ├── ci.yml                          # Lint Python and SQL on pull requests
+│       └── cd.yml                          # Build and push Docker image on merge to main
+├── config/
+│   ├── airflow.cfg
+│   └── tables.json                         # Tables and columns to extract, per source
+├── dags/
+│   ├── extraction_dag.py                   # DAG: cdebite_data_pipeline
+│   ├── extract.py                          # Postgres, S3 and Google Sheets extraction
+│   └── include/
+│       ├── notification.py                 # Email alert callbacks
+│       ├── postgres_connector.py           # SSM credentials, Postgres connection, S3 upload
+│       └── s3_connector.py                 # Source S3 listing and partition parsing
+├── dbt/
+│   └── cdebite_dbt/                        
+│       ├── macros/
+│       │   └── generate_schema_name.sql
+│       ├── models/
+│       │   ├── silver/
+│       │   │   ├── event_streams/          # app_events, driver_gps_pings, sources.yml
+│       │   │   ├── postgres/               # users, orders, order_items, payments,
+│       │   │   │                           # restaurants, couriers, sources.yml
+│       │   │   └── spreadsheets/           # courier_shifts_incentives, marketing_campaigns_promos,
+│       │   │                               # restaurant_commission_contracts,
+│       │   │                               # support_refunds_disputes, sources.yml
+│       │   └── gold/
+│       │       ├── dim_couriers, dim_marketing_campaigns, dim_restaurant_contracts,
+│       │       │   dim_restaurants, dim_users
+│       │       └── fct_app_events, fct_courier_shifts, fct_driver_gps_pings,
+│       │           fct_order_items, fct_orders, fct_payments, fct_support_tickets
+│       ├── analyses/
+│       ├── seeds/
+│       ├── snapshots/
+│       ├── tests/
+│       ├── dbt_project.yml
+│       ├── packages.yml
+│       ├── package-lock.yml
+│       └── README.md                       # Detailed dbt documentation
+├── infrastructure/
+│   └── terraform/
+│       ├── backend.tf                      # Remote state in S3
+│       ├── providers.tf                    # AWS and Databricks providers
+│       ├── variables.tf
+│       ├── data_lake.tf                    # S3 bucket and versioning
+│       ├── iampolicy.tf
+│       ├── iamrole.tf                      # IAM role for Databricks to read S3
+│       ├── databricks_storage_credentials.tf
+│       └── external_loaction.tf            # Databricks external location
+├── plugins/
 ├── docker-compose.yml
 ├── Dockerfile
-├── README.md
-├── plugins
-├── requirements.txt
-├── requirements_ci.txt
+├── requirements.txt                       
+├── requirements_ci.txt                     
+└── README.md
+```
 
+> Gold models and silver models each have a matching `.yml` file (tests and documentation) next to the `.sql` file. The Databricks Auto Loader notebooks live in the Databricks workspace, not in this repository.
 
 ---
 
@@ -352,7 +287,7 @@ cd cdebite-unified-platform
 > The backend bucket (`cdebite-unified-lake`) holds the Terraform state. On a fresh account, create the bucket first with a local backend provisioned by terraform, then migrate state with `terraform init -migrate-state`.
 
 ```bash
-cd terraform
+cd infrastructure/terraform
 terraform init
 terraform plan
 terraform apply
@@ -405,7 +340,6 @@ python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().
 
 ```bash
 docker compose build
-docker compose up airflow-init
 docker compose up -d
 ```
 
@@ -473,12 +407,10 @@ For models, tests, naming conventions and run instructions, see the dedicated db
 
 ## 11. Known Limitations and Next Steps
 
-- The Postgres extract is a **full refresh** each run. Incremental extraction using `updated_at` would reduce load as data grows.
+- All three extracts uses **full refresh** each run. Incremental extraction using `updated_at` would reduce load as data grows.
 - Docker Compose is for local development. A production deployment would need managed Airflow or Kubernetes, centralized secrets management (AWS SSM Parameter Store), and non-default credentials.
 - Add a data quality layer (row count reconciliation between source and bronze).
 - Add dashboards on top of the gold layer for finance, operations and marketing.
 
 ---
 
-## Author
-Madina, Data Engineer
