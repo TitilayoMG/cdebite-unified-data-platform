@@ -18,3 +18,5 @@ credentials/
 
 # SQLFluff cache
 *.sqlfluffcache*
+
+*.dbt*
