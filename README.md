@@ -47,7 +47,7 @@ CDEBite connects customers on its mobile and web apps with local restaurants and
 
 Build a unified platform that:
 
-1. Extracts all 11 entities from the 3 source systems into **one landing zone (S3)**.
+1. Extracts all 12 entities from the 3 source systems into **one landing zone (S3)**.
 2. Loads them incrementally into **Databricks bronze tables** with Auto Loader.
 3. Cleans, deduplicates and models them into a **dimensional model** (silver and gold) with dbt, so finance, operations and marketing can answer the questions above.
 4. Provisions all cloud infrastructure as code with **Terraform**, and orchestrates everything with **Airflow**.
