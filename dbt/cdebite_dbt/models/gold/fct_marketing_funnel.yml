@@ -1,0 +1,39 @@
+
+
+version: 2
+
+models:
+  - name: fct_marketing_funnel
+    description: >
+      Session-level marketing funnel fact table for analysing
+      customer behaviour, promotion usage, conversion and abandonment.
+
+    columns:
+      - name: session_id
+        description: Unique app session identifier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: user_id
+        description: Customer associated with the session.
+        data_tests:
+          - not_null
+
+      - name: viewed_restaurant
+        description: Restaurant viewing stage indicator.
+
+      - name: added_to_cart
+        description: Add-to-cart stage indicator.
+
+      - name: started_checkout
+        description: Checkout stage indicator.
+
+      - name: placed_order
+        description: Order placement event indicator.
+
+      - name: is_converted
+        description: Whether the session generated an order.
+
+      - name: is_abandoned
+        description: Whether the session generated no order.

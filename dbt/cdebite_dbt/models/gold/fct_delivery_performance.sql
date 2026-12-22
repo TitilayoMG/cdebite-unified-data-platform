@@ -1,4 +1,4 @@
-{{ config(materialized='table', schema='gold', tags=['delivery', 'gold']) }}
+{{ config(materialized='table', schema='gold') }}
 
 -- Grain: one row per order. No on-time/SLA measure is possible without a promised
 -- delivery deadline. Air distance is NOT routed or GPS-traveled distance.

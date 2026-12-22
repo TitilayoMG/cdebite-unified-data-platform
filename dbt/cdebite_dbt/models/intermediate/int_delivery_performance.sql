@@ -1,4 +1,4 @@
-{{ config(materialized='table', schema='intermediate', tags=['delivery', 'intermediate']) }}
+{{ config(materialized='view', schema='intermediate') }}
 
 -- Grain: one row per order_id. Inputs are the five named Silver dbt models.
 -- Pings are matched by BOTH order_id and courier_id and rolled up before joining.

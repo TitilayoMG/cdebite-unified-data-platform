@@ -1,0 +1,39 @@
+
+version: 2
+
+models:
+  - name: int_marketing_funnel
+    description: >
+      Intermediate session-level marketing funnel model combining
+      app events, orders, users and promotional campaign data.
+
+    columns:
+      - name: session_id
+        description: Unique identifier for an app session.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: user_id
+        description: Customer associated with the session.
+
+      - name: total_events
+        description: Total clickstream events recorded in the session.
+
+      - name: viewed_restaurant
+        description: Indicates whether a restaurant was viewed.
+
+      - name: added_to_cart
+        description: Indicates whether an item was added to cart.
+
+      - name: started_checkout
+        description: Indicates whether checkout was started.
+
+      - name: placed_order
+        description: Indicates whether an order placement event occurred.
+
+      - name: is_converted
+        description: Indicates whether the session generated an order.
+
+      - name: is_abandoned
+        description: Indicates whether the session generated no order.

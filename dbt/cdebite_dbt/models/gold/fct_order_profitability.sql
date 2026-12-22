@@ -1,4 +1,4 @@
-{{ config(materialized='table', schema='gold', tags=['finance', 'gold']) }}
+{{ config(materialized='table', schema='gold') }}
 
 -- Grain: one row per order_id, inherited from int_order_profitability.
 -- Profit calculation is a contribution estimate, NOT fully allocated net profit.
