@@ -1,0 +1,36 @@
+
+
+
+version: 2
+
+models:
+  - name: dim_users
+    description: "Gold dimension containing customer profiles and account information."
+
+    columns:
+      - name: user_id
+        description: "Unique customer identifier."
+        tests:
+          - not_null
+          - unique
+
+      - name: full_name
+        description: "Customer full name."
+
+      - name: email
+        description: "Customer email address."
+
+      - name: phone_number
+        description: "Customer phone number."
+
+      - name: city
+        description: "Customer city."
+
+      - name: signup_at
+        description: "Customer registration timestamp."
+
+      - name: account_status
+        description: "Current customer account status."
+
+      - name: updated_at
+        description: "Last customer record update timestamp."

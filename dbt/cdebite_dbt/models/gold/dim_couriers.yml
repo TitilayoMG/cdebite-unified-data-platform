@@ -1,0 +1,30 @@
+
+
+
+version: 2
+
+models:
+  - name: dim_couriers
+    description: "Gold dimension containing courier profiles and vehicle information."
+
+    columns:
+      - name: courier_id
+        description: "Unique courier identifier."
+        tests:
+          - not_null
+          - unique
+
+      - name: full_name
+        description: "Courier full name."
+
+      - name: phone_number
+        description: "Courier phone number."
+
+      - name: city
+        description: "Courier operating city."
+
+      - name: vehicle_type
+        description: "Courier transportation vehicle type."
+
+      - name: created_at
+        description: "Courier registration timestamp."

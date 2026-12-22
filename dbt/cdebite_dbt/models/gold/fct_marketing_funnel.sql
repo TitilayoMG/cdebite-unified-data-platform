@@ -19,10 +19,10 @@ SELECT
     device_platform,
     app_version,
 
-    viewed_restaurant,
-    added_to_cart,
-    started_checkout,
-    placed_order,
+    restaurant_viewed,
+    item_added,
+    checkout_started,
+    order_placed,
 
     total_orders,
     total_subtotal,

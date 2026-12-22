@@ -1,0 +1,45 @@
+
+
+
+version: 2
+
+models:
+  - name: dim_restaurants
+    description: "Gold dimension containing restaurant profiles, locations and operational attributes."
+
+    columns:
+      - name: restaurant_id
+        description: "Unique restaurant identifier."
+        tests:
+          - not_null
+          - unique
+
+      - name: restaurant_name
+        description: "Restaurant name."
+
+      - name: cuisine_type
+        description: "Restaurant cuisine category."
+
+      - name: city
+        description: "Restaurant city."
+
+      - name: street_address
+        description: "Restaurant street address."
+
+      - name: latitude
+        description: "Restaurant geographic latitude."
+
+      - name: longitude
+        description: "Restaurant geographic longitude."
+
+      - name: avg_prep_time_mins
+        description: "Average restaurant food preparation time in minutes."
+
+      - name: is_active
+        description: "Indicates whether the restaurant is active."
+
+      - name: created_at
+        description: "Restaurant registration timestamp."
+
+      - name: updated_at
+        description: "Last restaurant record update timestamp."

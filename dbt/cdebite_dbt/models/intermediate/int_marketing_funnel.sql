@@ -36,23 +36,23 @@ session_events AS (
             WHEN event_name LIKE '%restaurant_viewed%'
               OR event_name LIKE '%app_opened%'
             THEN 1 ELSE 0
-        END) AS viewed_restaurant,
+        END) AS restaurant_viewed,
 
         MAX(CASE
             WHEN event_name LIKE '%item_added%'
             THEN 1 ELSE 0
-        END) AS added_to_cart,
+        END) AS item_added,
 
         MAX(CASE
             WHEN event_name LIKE '%checkout_started%'
             THEN 1 ELSE 0
-        END) AS started_checkout,
+        END) AS checkout_started,
 
         MAX(CASE
             WHEN event_name LIKE '%order_placed%'
               OR event_name LIKE '%order_completed%'
             THEN 1 ELSE 0
-        END) AS placed_order,
+        END) AS order_placed,
 
         MAX(device_platform) AS device_platform,
         MAX(app_version) AS app_version,
@@ -155,10 +155,10 @@ SELECT
     sessions.device_platform,
     sessions.app_version,
 
-    sessions.viewed_restaurant,
-    sessions.added_to_cart,
-    sessions.started_checkout,
-    sessions.placed_order,
+    sessions.restaurant_viewed,
+    sessions.item_added,
+    sessions.checkout_started,
+    sessions.order_placed,
 
     COALESCE(orders.total_orders, 0) AS total_orders,
     COALESCE(orders.total_subtotal, 0) AS total_subtotal,

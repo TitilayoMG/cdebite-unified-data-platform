@@ -22,7 +22,6 @@ cleaned AS (
         CAST(effective_to AS DATE) AS effective_to
 
     FROM source
-
 )
 
 SELECT *
