@@ -1,0 +1,69 @@
+
+
+
+version: 2
+
+models:
+  - name: fct_order_items
+    description: >
+      Gold fact at one row per order item. Combines cleaned Silver order_items,
+      orders, and restaurants directly. Keeps source monetary values without
+      recalculating them; unmatched order items are retained with null order
+      and restaurant attributes and explicit match flags. This is a current
+      snapshot of order and restaurant attributes, not historical SCD tracking.
+    columns:
+      - name: order_item_id
+        description: Unique order-item identifier and fact grain.
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: Order referenced by the item.
+        data_tests:
+          - not_null
+      - name: user_id
+        description: User who placed the order; null if no matching order.
+      - name: restaurant_id
+        description: Restaurant identifier from the matched order.
+      - name: courier_id
+        description: Assigned courier identifier from the order.
+      - name: order_status
+        description: Current cleaned order status.
+      - name: placed_at
+        description: Order placement timestamp.
+      - name: order_date
+        description: Date of order placement.
+      - name: delivered_at
+        description: Delivery completion timestamp, when applicable.
+      - name: cancelled_at
+        description: Order cancellation timestamp, when applicable.
+      - name: restaurant_name
+        description: Name of the matched restaurant.
+      - name: cuisine_type
+        description: Matched restaurant cuisine.
+      - name: restaurant_city
+        description: City of matched restaurant.
+      - name: item_name
+        description: Order-item name from Silver.
+      - name: item_category
+        description: Normalized item category from Silver.
+      - name: quantity
+        description: Quantity purchased for the item line.
+      - name: unit_price
+        description: Unit price recorded in source data.
+      - name: line_total
+        description: Item-line total recorded in source data, without recalculation.
+      - name: item_created_at
+        description: Timestamp when the order-item record was created.
+      - name: has_matching_order
+        description: 1 if this item joins to an order, otherwise 0.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: has_matching_restaurant
+        description: 1 if the order's restaurant was matched, otherwise 0.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]

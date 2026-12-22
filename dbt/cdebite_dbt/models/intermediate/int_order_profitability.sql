@@ -1,4 +1,4 @@
-{{ config(materialized='table', schema='intermediate', tags=['finance', 'intermediate']) }}
+{{ config(materialized='view', schema='intermediate') }}
 
 -- Grain: one row per order_id.
 -- Assumes the six Silver models below exist with these dbt model names.

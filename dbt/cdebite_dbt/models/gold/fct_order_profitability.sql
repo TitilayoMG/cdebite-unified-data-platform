@@ -1,4 +1,4 @@
-{{ config(materialized='table', schema='gold', tags=['finance', 'gold']) }}
+{{ config(materialized='table', schema='gold') }}
 
 -- Grain: one row per order_id, inherited from int_order_profitability.
 -- Profit calculation is a contribution estimate, NOT fully allocated net profit.
@@ -32,8 +32,8 @@ components as (
         approved_refund_amount,
         pending_refund_amount,
         approved_refund_count,
-        pending_refund_count
-            as support_ticket_count,
+        pending_refund_count,
+        support_ticket_count,
         contract_id,
         commission_pct,
         shift_id,

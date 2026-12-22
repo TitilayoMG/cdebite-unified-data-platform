@@ -1,0 +1,55 @@
+
+
+version: 2
+models:
+  - name: int_courier_shift_performance
+    description: >
+      Intermediate fact base at one row per shift_id. Combines cleaned shifts,
+      courier attributes and order-level aggregates. Each order is assigned to
+      at most one matching shift by pickup timestamp (or placement timestamp
+      when pickup is missing); overlapping shifts resolve to the latest start.
+      Orders without a matching shift are not counted. Zero-order shifts remain.
+    columns:
+      - name: shift_id
+        description: Unique shift identifier and model grain.
+        data_tests: [not_null, unique]
+      - name: courier_id
+        description: Courier assigned to the shift.
+      - name: shift_city
+        description: City recorded on the shift.
+      - name: shift_vehicle_type
+        description: Vehicle type recorded on the shift.
+      - name: shift_start_ts
+        description: Scheduled shift start.
+      - name: shift_end_ts
+        description: Scheduled shift end.
+      - name: base_hourly_rate
+        description: Scheduled hourly pay rate, not confirmed actual earnings.
+      - name: peak_bonus_per_order
+        description: Shift-level bonus rate, not confirmed payout.
+      - name: courier_city
+        description: Courier profile city.
+      - name: courier_vehicle_type
+        description: Courier profile vehicle type.
+      - name: assigned_order_count
+        description: Number of uniquely matched orders assigned to the shift.
+      - name: delivered_order_count
+        description: Assigned orders with delivered_at set.
+      - name: cancelled_order_count
+        description: Assigned orders with cancelled_at set.
+      - name: picked_up_order_count
+        description: Assigned orders with picked_up_at set.
+      - name: valid_pickup_to_delivery_count
+        description: Count with valid pickup-to-delivery duration.
+      - name: total_pickup_to_delivery_minutes
+        description: Sum of nonnegative pickup-to-delivery durations.
+      - name: valid_order_to_delivery_count
+        description: Count with valid order-placement-to-delivery duration.
+      - name: total_order_to_delivery_minutes
+        description: Sum of nonnegative order-to-delivery durations.
+      - name: first_assigned_order_at
+        description: Earliest placement timestamp for an assigned order.
+      - name: last_assigned_delivery_at
+        description: Latest completion timestamp for an assigned order.
+      - name: has_courier_record
+        description: 1 when the shift courier matches a courier profile.

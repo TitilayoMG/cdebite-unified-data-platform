@@ -37,11 +37,18 @@ cleaned AS (
         -- Event metadata
         -- event_properties,
         CAST(GET_JSON_OBJECT(event_properties, '$.cart_value') AS DECIMAL(10, 2)) AS cart_value,
-        CAST(GET_JSON_OBJECT(event_properties, '$.item_count') AS INT) AS item_count
+        CAST(GET_JSON_OBJECT(event_properties, '$.item_count') AS INT) AS item_count,
+
+        ROW_NUMBER() OVER (
+            PARTITION BY event_id
+            ORDER BY ingested_at DESC
+        ) AS row_num
 
     FROM source
-
+    WHERE event_id IS NOT NULL
 )
 
-SELECT *
+
+SELECT * EXCEPT (row_num)
 FROM cleaned
+WHERE row_num = 1

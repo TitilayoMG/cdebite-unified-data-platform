@@ -1,0 +1,66 @@
+
+version: 2
+models:
+  - name: fct_courier_shift_performance
+    description: >
+      Gold shift-grain performance fact sourced from int_courier_shift_performance.
+      Contains assigned and delivered order counts, average delivery durations,
+      throughput per scheduled hour and estimated scheduled pay. Scheduled hours
+      do not establish actual attendance. Bonus eligibility and actual paid amounts
+      cannot be verified from the provided sources.
+    columns:
+      - name: shift_id
+        description: Unique shift identifier, one row per shift.
+        data_tests: [not_null, unique]
+      - name: courier_id
+        description: Shift courier identifier.
+      - name: shift_date
+        description: Date of scheduled shift start.
+      - name: shift_start_ts
+        description: Scheduled shift start timestamp.
+      - name: shift_end_ts
+        description: Scheduled shift end timestamp.
+      - name: shift_city
+        description: City on the shift event.
+      - name: shift_vehicle_type
+        description: Vehicle type on the shift event.
+      - name: courier_city
+        description: Courier profile city.
+      - name: courier_vehicle_type
+        description: Courier's recorded vehicle type.
+      - name: has_courier_record
+        description: Flag indicating whether courier profile exists.
+      - name: base_hourly_rate
+        description: Scheduled base hourly rate.
+      - name: peak_bonus_per_order
+        description: Scheduled peak bonus per eligible order, assumed here for delivered orders.
+      - name: scheduled_shift_hours
+        description: Hours between scheduled shift start and end; null for invalid timestamps.
+      - name: has_valid_shift_schedule
+        description: 1 when scheduled duration is nonnegative and timestamps exist.
+      - name: assigned_order_count
+        description: Number of matched orders associated with the shift.
+      - name: picked_up_order_count
+        description: Assigned orders with a pickup timestamp.
+      - name: delivered_order_count
+        description: Assigned orders with a delivery timestamp.
+      - name: cancelled_order_count
+        description: Assigned orders with a cancellation timestamp.
+      - name: delivery_completion_rate
+        description: Delivered divided by assigned; null if no orders.
+      - name: deliveries_per_scheduled_hour
+        description: Delivered orders divided by positive scheduled shift hours.
+      - name: avg_pickup_to_delivery_minutes
+        description: Average valid pickup-to-delivery duration for assigned orders.
+      - name: avg_order_to_delivery_minutes
+        description: Average valid placement-to-delivery duration for assigned orders.
+      - name: estimated_scheduled_base_pay
+        description: Scheduled hours times base hourly rate; not actual payroll.
+      - name: estimated_delivery_peak_bonus
+        description: Delivered order count times peak bonus rate; eligibility is assumed.
+      - name: estimated_total_shift_pay
+        description: Estimated base plus bonus, not confirmed paid compensation.
+      - name: first_assigned_order_at
+        description: First placement time of an assigned order.
+      - name: last_assigned_delivery_at
+        description: Last delivery time of an assigned order.

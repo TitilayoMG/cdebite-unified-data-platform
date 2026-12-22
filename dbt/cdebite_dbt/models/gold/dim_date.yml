@@ -1,0 +1,56 @@
+
+
+
+version: 2
+
+models:
+  - name: dim_date
+    description: >
+      Gold calendar dimension providing date attributes for
+      analysing orders and other business events over time.
+
+    columns:
+      - name: date_key
+        description: "Date surrogate key in YYYYMMDD format."
+        tests:
+          - not_null
+          - unique
+
+      - name: full_date
+        description: "Calendar date."
+        tests:
+          - not_null
+          - unique
+
+      - name: day_of_month
+        description: "Day number within the month."
+
+      - name: day_of_week
+        description: "Day number within the week, Sunday = 1."
+
+      - name: day_name
+        description: "Full weekday name."
+
+      - name: week_of_year
+        description: "Week number within the year."
+
+      - name: month_number
+        description: "Calendar month number."
+
+      - name: month_name
+        description: "Full calendar month name."
+
+      - name: quarter_number
+        description: "Calendar quarter number."
+
+      - name: year
+        description: "Calendar year."
+
+      - name: is_weekend
+        description: "Indicates whether the date falls on a weekend."
+
+      - name: is_month_start
+        description: "Indicates whether the date is the first day of the month."
+
+      - name: month_end_date
+        description: "Last calendar date of the month."
