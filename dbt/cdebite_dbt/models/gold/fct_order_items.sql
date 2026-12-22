@@ -1,5 +1,3 @@
-
-
 {{ config(materialized='table', schema='gold') }}
 
 -- Grain: one row per order_item_id.
@@ -18,14 +16,17 @@ with items_ranked as (
         i.created_at as item_created_at,
         row_number() over (
             partition by i.order_item_id
-            order by i.created_at desc nulls last, i.order_id, i.item_name
+            order by i.created_at desc nulls last, i.order_id asc, i.item_name asc
         ) as rn
-    from {{ ref('order_items') }} i
+    from {{ ref('order_items') }} as i
     where i.order_item_id is not null
 ),
+
 items as (
-    select * from items_ranked where rn = 1
+    select * from items_ranked
+    where rn = 1
 ),
+
 orders_ranked as (
     select
         o.order_id,
@@ -40,12 +41,15 @@ orders_ranked as (
             partition by o.order_id
             order by o.updated_at desc nulls last, o.placed_at desc nulls last
         ) as rn
-    from {{ ref('orders') }} o
+    from {{ ref('orders') }} as o
     where o.order_id is not null
 ),
+
 orders_one as (
-    select * from orders_ranked where rn = 1
+    select * from orders_ranked
+    where rn = 1
 ),
+
 restaurants_ranked as (
     select
         r.restaurant_id,
@@ -56,12 +60,15 @@ restaurants_ranked as (
             partition by r.restaurant_id
             order by r.updated_at desc nulls last, r.created_at desc nulls last
         ) as rn
-    from {{ ref('restaurants') }} r
+    from {{ ref('restaurants') }} as r
     where r.restaurant_id is not null
 ),
+
 restaurants_one as (
-    select * from restaurants_ranked where rn = 1
+    select * from restaurants_ranked
+    where rn = 1
 )
+
 select
     i.order_item_id,
     i.order_id,
@@ -84,8 +91,8 @@ select
     i.item_created_at,
     case when o.order_id is not null then 1 else 0 end as has_matching_order,
     case when r.restaurant_id is not null then 1 else 0 end as has_matching_restaurant
-from items i
-left join orders_one o
+from items as i
+left join orders_one as o
     on i.order_id = o.order_id
-left join restaurants_one r
+left join restaurants_one as r
     on o.restaurant_id = r.restaurant_id

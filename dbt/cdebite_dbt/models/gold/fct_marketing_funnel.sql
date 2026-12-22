@@ -1,4 +1,3 @@
-
 -- one row per session_id
 
 {{ config(materialized='table', schema='gold') }}

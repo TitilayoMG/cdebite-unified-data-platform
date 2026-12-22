@@ -1,4 +1,3 @@
-
 --  grain: one row per user session.
 {{ config(materialized='view', schema='intermediate') }}
 
@@ -33,25 +32,31 @@ session_events AS (
         COUNT(*) AS total_events,
 
         MAX(CASE
-            WHEN event_name LIKE '%restaurant_viewed%'
-              OR event_name LIKE '%app_opened%'
-            THEN 1 ELSE 0
+            WHEN
+                event_name LIKE '%restaurant_viewed%'
+                OR event_name LIKE '%app_opened%'
+                THEN 1
+            ELSE 0
         END) AS restaurant_viewed,
 
         MAX(CASE
             WHEN event_name LIKE '%item_added%'
-            THEN 1 ELSE 0
+                THEN 1
+            ELSE 0
         END) AS item_added,
 
         MAX(CASE
             WHEN event_name LIKE '%checkout_started%'
-            THEN 1 ELSE 0
+                THEN 1
+            ELSE 0
         END) AS checkout_started,
 
         MAX(CASE
-            WHEN event_name LIKE '%order_placed%'
-              OR event_name LIKE '%order_completed%'
-            THEN 1 ELSE 0
+            WHEN
+                event_name LIKE '%order_placed%'
+                OR event_name LIKE '%order_completed%'
+                THEN 1
+            ELSE 0
         END) AS order_placed,
 
         MAX(device_platform) AS device_platform,
@@ -71,8 +76,9 @@ session_order_mapping AS (
         user_id,
         order_id
     FROM events
-    WHERE session_id IS NOT NULL
-      AND order_id IS NOT NULL
+    WHERE
+        session_id IS NOT NULL
+        AND order_id IS NOT NULL
 ),
 
 -- Aggregate order information at session grain
@@ -179,15 +185,9 @@ SELECT
     promotions.discount_value,
     promotions.min_order_subtotal,
 
-    CASE
-        WHEN COALESCE(orders.total_orders, 0) > 0 THEN TRUE
-        ELSE FALSE
-    END AS is_converted,
+    COALESCE(COALESCE(orders.total_orders, 0) > 0, FALSE) AS is_converted,
 
-    CASE
-        WHEN COALESCE(orders.total_orders, 0) = 0 THEN TRUE
-        ELSE FALSE
-    END AS is_abandoned
+    COALESCE(COALESCE(orders.total_orders, 0) = 0, FALSE) AS is_abandoned
 
 FROM session_customers AS sessions
 
@@ -195,5 +195,6 @@ LEFT JOIN session_orders AS orders
     ON sessions.session_id = orders.session_id
 
 LEFT JOIN promotion_matches AS promotions
-    ON sessions.session_id = promotions.session_id
-    AND promotions.promo_rank = 1
+    ON
+        sessions.session_id = promotions.session_id
+        AND promotions.promo_rank = 1

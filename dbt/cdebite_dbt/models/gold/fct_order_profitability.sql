@@ -32,8 +32,8 @@ components as (
         approved_refund_amount,
         pending_refund_amount,
         approved_refund_count,
-        pending_refund_count
-            as support_ticket_count,
+        pending_refund_count,
+        support_ticket_count,
         contract_id,
         commission_pct,
         shift_id,

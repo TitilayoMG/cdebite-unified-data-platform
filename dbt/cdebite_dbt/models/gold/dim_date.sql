@@ -1,7 +1,4 @@
-
-
-
-{{ config(materialized='table') }}
+{{ config(materialized='table', schema='gold') }}
 
 WITH date_bounds AS (
 
@@ -23,8 +20,9 @@ date_spine AS (
             )
         ) AS full_date
     FROM date_bounds
-    WHERE min_date IS NOT NULL
-      AND max_date IS NOT NULL
+    WHERE
+        min_date IS NOT NULL
+        AND max_date IS NOT NULL
 
 )
 
@@ -38,15 +36,9 @@ SELECT
     MONTH(full_date) AS month_number,
     DATE_FORMAT(full_date, 'MMMM') AS month_name,
     QUARTER(full_date) AS quarter_number,
-    YEAR(full_date) AS year,
-    CASE
-        WHEN DAYOFWEEK(full_date) IN (1, 7) THEN TRUE
-        ELSE FALSE
-    END AS is_weekend,
-    CASE
-        WHEN DAY(full_date) = 1 THEN TRUE
-        ELSE FALSE
-    END AS is_month_start,
+    YEAR(full_date) AS calendar_year,
+    COALESCE(DAYOFWEEK(full_date) IN (1, 7), FALSE) AS is_weekend,
+    COALESCE(DAY(full_date) = 1, FALSE) AS is_month_start,
     LAST_DAY(full_date) AS month_end_date
 
 FROM date_spine
