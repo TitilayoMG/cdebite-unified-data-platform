@@ -15,11 +15,6 @@ from datetime import datetime, timedelta
 # Custom imports
 # -------------------------
 from extract import spreadsheets_extraction, events_extraction, postgres_extraction
-from include.notification import (
-    on_failure_callback,
-    on_retry_callback,
-    on_success_callback,
-)
 
 # -------------------------
 # Default args for DAG
@@ -30,9 +25,9 @@ default_args = {
     "email": ["modinatdataengineer@gmail.com", "tee.data.entry.001@gmail.com"],
     "email_on_failure": True,
     "email_on_retry": True,
-    "on_success_callback": on_success_callback,
-    "on_failure_callback": on_failure_callback,
-    "on_retry_callback": on_retry_callback,
+    # "on_success_callback": on_success_callback,
+    # "on_failure_callback": on_failure_callback,
+    # "on_retry_callback": on_retry_callback,
     "retries": 2,
     "retry_delay": timedelta(seconds=45),
 }

@@ -62,7 +62,7 @@ google_restuarant_...       ──▶ restaurant_commission_...   ──┘     
 |---|---|---|---|
 | Bronze | `bronze` | Auto Loader tables (outside dbt) | Raw data as extracted. Declared as dbt `sources`. |
 | Silver | `silver` | `table` | One cleaned model per source entity. No business logic. |
-| Intermediate | `intermediate` | `view` (`table` for courier shifts) | Joins, deduplication and aggregation prepared for the marts. |
+| Intermediate | `intermediate` | `view` | Joins, deduplication and aggregation prepared for the marts. |
 | Gold | `gold` | `table` | Business marts with a clear grain. |
 
 Custom schema names are resolved by the macro `macros/generate_schema_name.sql`, so models land in `silver`, `intermediate` and `gold` exactly as configured.
@@ -85,8 +85,8 @@ Silver has **12 models**, one per source entity, in three folders that match the
 |---|---|
 | Whitespace and casing noise | `TRIM` everywhere. `LOWER` for statuses, emails, codes and IDs. `INITCAP` for cities, cuisines and categories, so `lisbon `, `LISBON` and `Lisbon` become `Lisbon`. |
 | Mixed timestamp and date formats | Explicit `CAST` to `TIMESTAMP` or `DATE`. |
-| Everything arrives as text from sheets | Casts to `DECIMAL`, `INT`, `BOOLEAN`, `DOUBLE`. Money is `DECIMAL(12,2)`, never float. |
-| Duplicate rows from repeated loads | `SELECT DISTINCT` on business columns. Ingestion metadata (`load_time`, `source`) is deliberately excluded so repeated loads of the same row collapse. |
+| Everything arrives as text from sheets | Casts to `DECIMAL`, `INT`, `BOOLEAN`, `DOUBLE`. Money is `DECIMAL(12,2)`|
+| Duplicate rows from repeated loads | `SELECT DISTINCT` on business columns. Ingestion metadata (`load_time`, `source`) is deliberately excluded because they are metadata |
 | Duplicate GPS pings | `ROW_NUMBER()` over `ping_id`, keeping the latest `received_at`. |
 | Late-arriving partitions | Full-refresh table builds read all bronze data, so late files are included on the next run. |
 | Inconsistent IDs across systems | Order IDs are lowercased and all IDs cast to `STRING` so joins match. |
@@ -218,10 +218,10 @@ Coverage standard for every silver `.yml`:
 
 Notes on this matrix:
 
-- `accepted_values` lists must come from profiling the real data. Known values used in the models: payments `succeeded` and `failed`, refund tickets `approved` and `pending`.
+- Some known values used in the models: payments `succeeded` and `failed`, refund tickets `approved` and `pending`.
 - Range and comparison checks use `dbt_utils.expression_is_true` (declare `dbt-labs/dbt_utils` in `packages.yml`, then run `dbt deps`).
 - Postgres tables are loaded in full on every run, so bronze can hold several versions of the same row. If `unique` fails on a mutable table (`orders`, `users`, `payments`), it set that test to `severity: warn`.
-- `relationships` tests ignore `NULL`, so nullable keys such as `orders.courier_id` pass for unassigned orders.
+
 
 ### Gold and source tests
 
@@ -329,7 +329,7 @@ sqlfluff lint models/
 
 ---
 
-## 10. Assumptions and Known Issues
+## 10. Assumptions
 
 Business assumptions to confirm with Finance and Operations:
 
