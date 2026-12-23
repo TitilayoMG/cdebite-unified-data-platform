@@ -57,27 +57,49 @@ def extract_partition_metadata(source_key):
 
     if not match:
         raise ValueError(f"Invalid source partition path: {source_key}")
-
+    
+    year, month, day, original_filename = match.groups()
+    
+    filename = f"year_{year}_month_{month}_day_{day}_{original_filename}"
+    
     return {
         "year": int(match.group(1)),
         "month": int(match.group(2)),
         "day": int(match.group(3)),
-        "filename": path.name,
+        "filename": filename,
     }
 
 
-def group_files_by_month(files):
-    monthly_files = defaultdict(list)
-    for source_key in files:
-        try:
-            metadata = extract_partition_metadata(source_key)
-            year = metadata["year"]
-            month = metadata["month"]
+# def group_files_by_month(files):
+#     monthly_files = defaultdict(list)
+#     for source_key in files:
+#         try:
+#             metadata = extract_partition_metadata(source_key)
+#             year = metadata["year"]
+#             month = metadata["month"]
+#             filename = metadata["filename"]
 
-            monthly_files[(year, month)].append(
-                {"source_key": source_key, "metadata": metadata}
-            )
+#             monthly_files[(year, month, filename)].append(
+#                 {"source_key": source_key, "metadata": metadata}
+#             )
 
-        except Exception:
-            logger.exception("Failed to extract partition metadata: %s", source_key)
-    return monthly_files
+#         except Exception:
+#             logger.exception("Failed to extract partition metadata: %s", source_key)
+#     return monthly_files
+
+
+
+def upload_eventsfiles_to_s3(df, source, table, bucket, load_timestamp, filename):
+    hook = AwsBaseHook(
+        aws_conn_id="personal_unified-platform", client_type="s3", region_name=region
+    )
+    s3_client = hook.get_conn()
+    parquet_buffer = io.BytesIO()
+
+    df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
+    file_size = parquet_buffer.getbuffer().nbytes
+
+    s3_key = f"raw/{source}/{table}/{filename}_{load_timestamp}.parquet"
+    s3_client.put_object(Bucket=bucket, Key=s3_key, Body=parquet_buffer.getvalue())
+
+    return s3_key, file_size

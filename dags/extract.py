@@ -21,15 +21,24 @@ from include.s3_connector import (
     get_s3_client,
     list_parquet_files,
     read_parquet_file,
-    group_files_by_month,
+    upload_eventsfiles_to_s3,
+    extract_partition_metadata
 )
 
 from include.postgres_connector import (
     get_ssm_credentials,
     get_postgres_connection,
-    extract_table,
     create_table_metrics,
     upload_to_s3,
+)
+
+from include.common_utils import (
+    get_checkpoint,
+    get_watermark,
+    save_watermark,
+    filter_incremental_data,
+    get_latest_watermark,
+    extract_postgres_incremental
 )
 
 # -------------------------
@@ -40,6 +49,7 @@ with open(PROJECT_ROOT / "config" / "tables.json") as file:
     config = json.load(file)
 
 logger = logging.getLogger(__name__)
+
 
 # -------------------------
 # VARIABLES
@@ -65,6 +75,10 @@ def postgres_extraction():
         credentials = get_ssm_credentials()
         connection = get_postgres_connection(credentials)
 
+        checkpoint = get_checkpoint(
+            DESTINATION_BUCKET
+        )
+
         # Use one read-only transaction for the extraction.
         connection.set_session(readonly=True, isolation_level="REPEATABLE READ")
 
@@ -82,15 +96,47 @@ def postgres_extraction():
             try:
                 logger.info("Processing table: %s", table)
                 columns = table_config["columns"]
+                watermark_column = table_config["watermark_column"]
+
+                last_watermark = get_watermark(
+                    checkpoint,
+                    "postgres",
+                    table
+                )
+
+                if not isinstance(checkpoint, dict):
+                    raise TypeError(
+                        f"Expected checkpoint dictionary, got {type(checkpoint).__name__}"
+                    )
+                                
+
+                df = extract_postgres_incremental(
+                    connection=connection,
+                    schema=schema,
+                    table=table,
+                    columns=columns,
+                    watermark_column=watermark_column,
+                    watermark=last_watermark
+                )
+
+                if df.empty:
+                    logger.info("No new records for %s", table)
+                    continue
+
+                new_watermark = get_latest_watermark(
+                    df,
+                    watermark_column
+                )
+
+                # checkpoint[table] = new_watermark
 
                 # Extract records using configured columns
-                rows = extract_table(connection, table, schema, columns)
-                df = pd.DataFrame(rows, columns=columns)
-                source = "postgres"
+                # rows = extract_table(connection, table, schema, columns)
+                # df = pd.DataFrame(rows, columns=columns)
 
                 # Add metadata columns
                 df["load_time"] = datetime.now(timezone.utc).isoformat()
-                df["source"] = source
+                df["source"] = "postgres"
 
                 logger.info("Table: %s | Column count: %s", table, len(df.columns))
                 row_count = len(df)
@@ -101,10 +147,21 @@ def postgres_extraction():
                 duration = time.perf_counter() - table_start
 
                 s3_key, file_size = upload_to_s3(
-                    df, source, table, DESTINATION_BUCKET, load_timestamp
+                    df, "postgres", table, DESTINATION_BUCKET, load_timestamp
                 )
                 logger.info("Uploaded %s rows to S3: %s", row_count, s3_key)
 
+                # Update the specific table's watermark
+                if new_watermark is not None:
+                    checkpoint.setdefault("postgres", {})
+                    checkpoint["postgres"][table] = new_watermark
+
+                    # Save the entire checkpoint dictionary
+                    save_watermark(
+                        DESTINATION_BUCKET,
+                        checkpoint
+                    )
+                
                 # Collect metrics
                 table_metrics = create_table_metrics(
                     table, row_count, columns, duration, file_size
@@ -176,75 +233,102 @@ def events_extraction():
     prefix = source["prefix"]
 
     successful_files = 0
-    failed_files = 0
     total_files = 0
 
-    for entity in entities:
+    checkpoint = get_checkpoint(
+        DESTINATION_BUCKET
+    )
+   
+    for entity, table_config in entities.items():
         logger.info("Extracting entity: %s", entity)
-        source_prefix = f"{prefix}{entity}/"
 
+        watermark_column = table_config["watermark_column"]
+        last_watermark = get_watermark(
+            checkpoint,
+            "events_streams",
+            entity
+        )
+
+        source_prefix = f"{prefix}{entity}/"
+        
         files = list_parquet_files(source_s3_client, SOURCE_BUCKET, source_prefix)
         total_files += len(files)
 
+        latest_watermark = None
+        failed_files = False
+
         logger.info("Found %s Parquet files for %s", len(files), entity)
-        monthly_files = group_files_by_month(files)
 
-        for (year, month), month_files in sorted(monthly_files.items()):
-            month_start = time.perf_counter()
-            logger.info(
-                "Processing %s | Year: %s | Month: %s | Files: %s",
-                entity,
-                year,
-                month,
-                len(month_files),
+        for file_number, file_key in enumerate(files, start=1):
+            source_key = file_key
+
+            metadata = extract_partition_metadata(source_key)
+            filename = metadata["filename"]
+            
+            load_datetime = datetime.now(timezone.utc)
+            load_timestamp = (
+                f"{load_datetime.strftime('%Y%m%dT%H%M%S%fZ')}"
+                f"_file_{file_number:02d}"
             )
-
-            for file_number, file_info in enumerate(month_files, start=1):
-                source_key = file_info["source_key"]
-
-                load_datetime = datetime.now(timezone.utc)
-                load_timestamp = (
-                    f"{load_datetime.strftime('%Y%m%dT%H%M%S%fZ')}"
-                    f"_file_{file_number:02d}"
+            try:
+                parquet_buffer = read_parquet_file(
+                    source_s3_client, SOURCE_BUCKET, source_key
                 )
-                try:
-                    parquet_buffer = read_parquet_file(
-                        source_s3_client, SOURCE_BUCKET, source_key
-                    )
-                    df = pd.read_parquet(parquet_buffer, engine="pyarrow")
+                df = pd.read_parquet(parquet_buffer, engine="pyarrow")
 
-                    df["load_time"] = datetime.now(timezone.utc).isoformat()
-                    df["source"] = "s3"
+                incremental_df = filter_incremental_data(
+                    df,
+                    watermark_column,
+                    last_watermark
+                )
 
-                    destination_key, file_size = upload_to_s3(
-                        df, "events_streams", entity, DESTINATION_BUCKET, load_timestamp
-                    )
-                    successful_files += 1
+                if incremental_df.empty:
+                    continue
 
-                    # logger.info(
-                    #     "Uploaded %s | Size: %s bytes",
-                    #     destination_key,
-                    #     file_size
-                    # )
+                file_watermark = get_latest_watermark(
+                    incremental_df,
+                    watermark_column
+                )
 
-                except Exception:
-                    failed_files += 1
-                    logger.exception("Failed to process %s", source_key)
+                if (
+                    latest_watermark is None
+                    or file_watermark > latest_watermark
+                ):
+                    latest_watermark = file_watermark
 
-            logger.info(
-                "Completed %s | Year: %s | Month: %s | Duration: %.2f seconds",
-                entity,
-                year,
-                month,
-                time.perf_counter() - month_start,
+                
+                incremental_df["load_time"] = datetime.now(timezone.utc).isoformat()
+                incremental_df["source"] = "s3"
+
+                destination_key, file_size = upload_eventsfiles_to_s3(
+                    incremental_df, "events_streams", entity, DESTINATION_BUCKET, load_timestamp, filename  
+                )
+                successful_files += 1
+
+            except Exception:
+                failed_files = True
+                logger.exception("Failed to process %s", source_key)
+                raise
+
+        if not failed_files and latest_watermark is not None:
+            checkpoint.setdefault("events_streams", {})
+            checkpoint["events_streams"][entity] = latest_watermark
+
+            # Save the entire checkpoint dictionary
+            save_watermark(
+                DESTINATION_BUCKET,
+                checkpoint
             )
 
-    logger.info(
-        "S3 EXTRACTION SUMMARY | Total: %s | Successful: %s | Failed: %s",
-        total_files,
-        successful_files,
-        failed_files,
-    )
+        elif failed_files:
+            logger.warning(
+                "Watermark not updated for %s because files failed",
+                entity
+            )
+
+        else:
+            logger.info("No new records for %s", entity)
+
 
 
 # ------------------------------------------------------------------

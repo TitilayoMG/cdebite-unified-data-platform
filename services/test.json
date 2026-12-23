@@ -10,3 +10,54 @@
         "Couriers"
     ]
 }
+
+
+
+{
+  "sources": {
+    "postgres": {
+      "schema": "cde_capstone_project",
+      "tables": {
+        "users": {
+          "watermark_column": "updated_at"
+        },
+        "restaurants": {
+          "watermark_column": "updated_at"
+        },
+        "orders": {
+          "watermark_column": "created_at"
+        },
+        "couriers": {
+          "watermark_column": "created_at"
+        }
+      }
+    },
+    "s3": {
+      "prefix": "cdebite/",
+      "tables": {
+        "app_events": {
+          "watermark_column": "ingested_at"
+        },
+        "driver_gps_pings": {
+          "watermark_column": "received_at"
+        }
+      }
+    },
+    "google_api": {
+      "tables": {
+        "marketing_campaigns_promos": {
+          "watermark_column": "start_date"
+        },
+        "support_refunds_disputes": {
+          "watermark_column": "created_at"
+        },
+        "courier_shifts_incentives": {
+          "watermark_column": "shift_start_ts"
+        },
+        "restuarant_commission_contracts": {
+          "watermark_column": "effective_from"
+        }
+      }
+    }
+  }
+}
