@@ -22,7 +22,7 @@ from include.s3_connector import (
     list_parquet_files,
     read_parquet_file,
     upload_eventsfiles_to_s3,
-    extract_partition_metadata
+    extract_partition_metadata,
 )
 
 from include.postgres_connector import (
@@ -38,7 +38,7 @@ from include.common_utils import (
     save_watermark,
     filter_incremental_data,
     get_latest_watermark,
-    extract_postgres_incremental
+    extract_postgres_incremental,
 )
 
 # -------------------------
@@ -75,9 +75,7 @@ def postgres_extraction():
         credentials = get_ssm_credentials()
         connection = get_postgres_connection(credentials)
 
-        checkpoint = get_checkpoint(
-            DESTINATION_BUCKET
-        )
+        checkpoint = get_checkpoint(DESTINATION_BUCKET)
 
         # Use one read-only transaction for the extraction.
         connection.set_session(readonly=True, isolation_level="REPEATABLE READ")
@@ -98,17 +96,12 @@ def postgres_extraction():
                 columns = table_config["columns"]
                 watermark_column = table_config["watermark_column"]
 
-                last_watermark = get_watermark(
-                    checkpoint,
-                    "postgres",
-                    table
-                )
+                last_watermark = get_watermark(checkpoint, "postgres", table)
 
                 if not isinstance(checkpoint, dict):
                     raise TypeError(
                         f"Expected checkpoint dictionary, got {type(checkpoint).__name__}"
                     )
-                                
 
                 df = extract_postgres_incremental(
                     connection=connection,
@@ -116,17 +109,14 @@ def postgres_extraction():
                     table=table,
                     columns=columns,
                     watermark_column=watermark_column,
-                    watermark=last_watermark
+                    watermark=last_watermark,
                 )
 
                 if df.empty:
                     logger.info("No new records for %s", table)
                     continue
 
-                new_watermark = get_latest_watermark(
-                    df,
-                    watermark_column
-                )
+                new_watermark = get_latest_watermark(df, watermark_column)
 
                 # checkpoint[table] = new_watermark
 
@@ -157,11 +147,8 @@ def postgres_extraction():
                     checkpoint["postgres"][table] = new_watermark
 
                     # Save the entire checkpoint dictionary
-                    save_watermark(
-                        DESTINATION_BUCKET,
-                        checkpoint
-                    )
-                
+                    save_watermark(DESTINATION_BUCKET, checkpoint)
+
                 # Collect metrics
                 table_metrics = create_table_metrics(
                     table, row_count, columns, duration, file_size
@@ -235,22 +222,16 @@ def events_extraction():
     successful_files = 0
     total_files = 0
 
-    checkpoint = get_checkpoint(
-        DESTINATION_BUCKET
-    )
-   
+    checkpoint = get_checkpoint(DESTINATION_BUCKET)
+
     for entity, table_config in entities.items():
         logger.info("Extracting entity: %s", entity)
 
         watermark_column = table_config["watermark_column"]
-        last_watermark = get_watermark(
-            checkpoint,
-            "events_streams",
-            entity
-        )
+        last_watermark = get_watermark(checkpoint, "events_streams", entity)
 
         source_prefix = f"{prefix}{entity}/"
-        
+
         files = list_parquet_files(source_s3_client, SOURCE_BUCKET, source_prefix)
         total_files += len(files)
 
@@ -264,11 +245,10 @@ def events_extraction():
 
             metadata = extract_partition_metadata(source_key)
             filename = metadata["filename"]
-            
+
             load_datetime = datetime.now(timezone.utc)
             load_timestamp = (
-                f"{load_datetime.strftime('%Y%m%dT%H%M%S%fZ')}"
-                f"_file_{file_number:02d}"
+                f"{load_datetime.strftime('%Y%m%dT%H%M%S%fZ')}_file_{file_number:02d}"
             )
             try:
                 parquet_buffer = read_parquet_file(
@@ -277,31 +257,27 @@ def events_extraction():
                 df = pd.read_parquet(parquet_buffer, engine="pyarrow")
 
                 incremental_df = filter_incremental_data(
-                    df,
-                    watermark_column,
-                    last_watermark
+                    df, watermark_column, last_watermark
                 )
 
                 if incremental_df.empty:
                     continue
 
-                file_watermark = get_latest_watermark(
-                    incremental_df,
-                    watermark_column
-                )
+                file_watermark = get_latest_watermark(incremental_df, watermark_column)
 
-                if (
-                    latest_watermark is None
-                    or file_watermark > latest_watermark
-                ):
+                if latest_watermark is None or file_watermark > latest_watermark:
                     latest_watermark = file_watermark
 
-                
                 incremental_df["load_time"] = datetime.now(timezone.utc).isoformat()
                 incremental_df["source"] = "s3"
 
                 destination_key, file_size = upload_eventsfiles_to_s3(
-                    incremental_df, "events_streams", entity, DESTINATION_BUCKET, load_timestamp, filename  
+                    incremental_df,
+                    "events_streams",
+                    entity,
+                    DESTINATION_BUCKET,
+                    load_timestamp,
+                    filename,
                 )
                 successful_files += 1
 
@@ -315,20 +291,13 @@ def events_extraction():
             checkpoint["events_streams"][entity] = latest_watermark
 
             # Save the entire checkpoint dictionary
-            save_watermark(
-                DESTINATION_BUCKET,
-                checkpoint
-            )
+            save_watermark(DESTINATION_BUCKET, checkpoint)
 
         elif failed_files:
-            logger.warning(
-                "Watermark not updated for %s because files failed",
-                entity
-            )
+            logger.warning("Watermark not updated for %s because files failed", entity)
 
         else:
             logger.info("No new records for %s", entity)
-
 
 
 # ------------------------------------------------------------------

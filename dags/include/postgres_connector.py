@@ -75,6 +75,7 @@ def upload_to_s3(df, source, table, bucket, load_timestamp):
 
     return s3_key, file_size
 
+
 # ------------------------------------------------------------------
 # EXTRACT TABLE
 # ------------------------------------------------------------------

@@ -3,8 +3,6 @@
 # -------------------------
 import logging
 import io
-from collections import defaultdict
-from pathlib import PurePosixPath
 import re
 
 # -------------------------
@@ -50,18 +48,17 @@ def read_parquet_file(s3_client, bucket, key):
 
 
 def extract_partition_metadata(source_key):
-    path = PurePosixPath(source_key)
     match = re.search(
         r"year=(\d{4})/month=(\d{1,2})/day=(\d{1,2})/([^/]+\.parquet)$", source_key
     )
 
     if not match:
         raise ValueError(f"Invalid source partition path: {source_key}")
-    
+
     year, month, day, original_filename = match.groups()
-    
+
     filename = f"year_{year}_month_{month}_day_{day}_{original_filename}"
-    
+
     return {
         "year": int(match.group(1)),
         "month": int(match.group(2)),
@@ -86,7 +83,6 @@ def extract_partition_metadata(source_key):
 #         except Exception:
 #             logger.exception("Failed to extract partition metadata: %s", source_key)
 #     return monthly_files
-
 
 
 def upload_eventsfiles_to_s3(df, source, table, bucket, load_timestamp, filename):
