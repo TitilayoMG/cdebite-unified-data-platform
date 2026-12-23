@@ -5,6 +5,7 @@
             "schema": "cde_capstone_project",
             "tables": {
                 "users": {
+                    "watermark_column": "updated_at",
                     "columns": [
                         "user_id",
                         "full_name",
@@ -17,6 +18,7 @@
                     ]
                 },
                 "restaurants": {
+                    "watermark_column": "updated_at",
                     "columns": [
                         "restaurant_id",
                         "restaurant_name",
@@ -32,6 +34,7 @@
                     ]
                 },
                 "orders": {
+                    "watermark_column": "updated_at",
                     "columns": [
                         "order_id",
                         "user_id",
@@ -54,18 +57,20 @@
                     ]
                 },
                 "order_items": {
-                    "columns": {
-                        "order_item_id": "uuid",
-                        "order_id": "uuid",
-                        "item_name": "character varying",
-                        "item_category": "character varying",
-                        "quantity": "integer",
-                        "unit_price": "numeric",
-                        "line_total": "numeric",
-                        "created_at": "timestamp with time zone"
-                    }
+                    "watermark_column": "created_at",
+                    "columns": [
+                        "order_item_id",
+                        "order_id",
+                        "item_name",
+                        "item_category",
+                        "quantity",
+                        "unit_price",
+                        "line_total",
+                        "created_at"
+                    ]
                 },
                 "payments": {
+                    "watermark_column": "updated_at",
                     "columns": [
                         "payment_id",
                         "order_id",
@@ -80,6 +85,7 @@
                     ]
                 },
                 "couriers": {
+                    "watermark_column": "created_at",
                     "columns": [
                         "courier_id",
                         "full_name",
@@ -95,6 +101,7 @@
             "prefix": "cdebite/",
             "tables": {
                 "app_events": {
+                    "watermark_column": "ingested_at",
                     "columns": [
                         "event_id",
                         "session_id",
@@ -112,6 +119,7 @@
                     ]
                 },
                 "driver_gps_pings": {
+                    "watermark_column": "received_at",
                     "columns": [
                         "ping_id",
                         "courier_id",
@@ -132,6 +140,7 @@
         "google_api": {
             "tables": {
                 "marketing_campaigns_promos": {
+                    "watermark_column": "start_date",
                     "columns": [
                         "campaign_promo_id",
                         "campaign_name",
@@ -145,6 +154,7 @@
                     ]
                 },
                 "support_refunds_disputes": {
+                    "watermark_column": "created_at",
                     "columns": [
                         "ticket_id",
                         "order_id",
@@ -155,6 +165,7 @@
                     ]
                 },
                 "courier_shifts_incentives": {
+                    "watermark_column": "shift_start_ts",
                     "columns": [
                         "shift_id",
                         "courier_id",
@@ -167,6 +178,7 @@
                     ]
                 },
                     "restuarant_commission_contracts": {
+                        "watermark_column": "effective_from",
                         "columns": [
                             "contract_id",
                             "restaurant_id",
