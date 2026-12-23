@@ -22,7 +22,7 @@ from extract import spreadsheets_extraction, events_extraction, postgres_extract
 default_args = {
     "owner": "madina",
     "depends_on_past": False,
-    "email": ["modinatdataengineer@gmail.com", "tee.data.entry.001@gmail.com"],
+    "email": ["modinatdataengineer@gmail.com"],
     "email_on_failure": True,
     "email_on_retry": True,
     # "on_success_callback": on_success_callback,

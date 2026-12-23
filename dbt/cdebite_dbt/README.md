@@ -22,7 +22,7 @@ This dbt project turns the raw **bronze** tables in Databricks into clean **silv
 7. [Project Structure](#7-project-structure)
 8. [Setup and Run](#8-setup-and-run)
 9. [Conventions and Linting](#9-conventions-and-linting)
-10. [Assumptions and Known Issues](#10-assumptions-and-known-issues)
+10. [Assumptions](#10-assumptions)
 
 ---
 
@@ -33,7 +33,7 @@ This dbt project turns the raw **bronze** tables in Databricks into clean **silv
 | **Unclear order profitability** | Payment retries, discounts, commission rates, courier pay and refunds lived in separate systems and sheets. | `fct_order_profitability` | One row per order. Joins orders with aggregated payment attempts, the **commission contract effective on the order date**, the **courier shift active at pickup**, and **approved refunds**. Calculates commission, gross platform revenue, net platform revenue and contribution profit. |
 | **Unexplained delivery delays** | No single view of restaurant prep, courier transit, shift coverage and congestion. | `fct_delivery_performance`, `fct_courier_shift_performance` | Splits every order into stages (order → preparing → pickup → delivery) with minutes per stage, by restaurant, city, cuisine and courier. Adds GPS tracking stats and restaurant-to-customer distance. The shift model shows deliveries per hour and completion rate per shift, exposing coverage gaps. |
 | **Unverified marketing and funnel performance** | No view of promo effectiveness or app-to-checkout drop-off. | `fct_marketing_funnel` | One row per session with funnel flags (viewed → item added → checkout → order placed), conversion and abandonment, and the matched promo campaign (code, date window and target city). Counting converted sessions per user and promo code separates repeat use from one-time discount use. |
-| **Data reliability and reconciliation friction** | Messy sheets, duplicate retries, late partitions, changing contracts. | Silver layer, plus quality flags in gold | Silver standardises text, casing, types and duplicates. Late and re-delivered data is absorbed by deduplication. Contract terms are matched by effective date. Gold exposes `has_matching_*` and `has_invalid_timestamps` flags so mismatches are visible instead of silently dropped. |
+| **Data reliability and reconciliation friction** | Messy sheets, duplicate retries, late partitions, changing contracts. | Silver layer, plus quality flags in gold | Silver standardises text, casing, types and duplicates. Late and re-delivered data is absorbed by deduplication. Contract terms are matched by effective date. |
 
 Supporting models: `dim_users`, `dim_restaurants`, `dim_couriers`, `dim_date` (conformed dimensions for slicing by city, cuisine, vehicle type and date) and `fct_order_items` (item and category level analysis).
 
